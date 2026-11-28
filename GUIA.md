@@ -26,7 +26,7 @@ Para parar un servidor: Ctrl+C en su terminal.
 
 Chispa habla con la **voz del propio móvil** (la de Google en Android, la de Apple en el iPhone), algo más aguda. Solo se usan voces instaladas en el dispositivo: las que van por internet se descartan, para que lo que dice Chispa no salga del móvil. Cada dispositivo suena distinto.
 
-- **Si el móvil no tiene ninguna voz en español instalada**, Chispa usa su voz neuronal propia (Piper, la voz mexicana `es_MX-claude-high`, con un toque robótico), que pesa unos **76 MB** (63 MB el modelo y 13 MB el motor). En cuanto se toca algo y ha despertado, la descarga en segundo plano (sale «preparando mi voz…» arriba a la izquierda de la zona de Chispa, en pequeño); mientras tanto no habla en voz alta.
+- **Si el móvil no tiene ninguna voz en español instalada**, o solo tiene las de escritorio de Windows (Helena, Laura, Pablo…, que suenan muy robóticas), Chispa usa su voz neuronal propia (Piper, la voz mexicana `es_MX-claude-high`, con un toque robótico), que pesa unos **76 MB** (63 MB el modelo y 13 MB el motor). En cuanto se toca algo y ha despertado, la descarga en segundo plano (sale «preparando mi voz…» arriba a la izquierda de la zona de Chispa, en pequeño); mientras tanto no habla en voz alta.
 - Sin pulsar «Instalar Chispa» la voz no se guarda para usarla sin conexión: solo la caché normal del navegador. Al instalar se guarda con el modelo y el oído, y la instalación pasa a pesar unos 125 MB.
 - El botón del altavoz silencia la voz, sea cual sea.
 - Licencias de la voz y de espeak-ng en `web/THIRD_PARTY.md` (la de la voz, pendiente de revisar).

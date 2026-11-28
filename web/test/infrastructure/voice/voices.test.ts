@@ -48,4 +48,19 @@ describe('pickVoice', () => {
   it('is case insensitive and keeps the first of equals', () => {
     expect(pickVoice([v('Primera', 'ES-es'), v('Segunda', 'es-ES')])?.name).toBe('Primera');
   });
+
+  it('skips the robotic Windows desktop voices so Chispa brings her own', () => {
+    const windows = [
+      v('Microsoft Helena - Spanish (Spain)', 'es-ES'),
+      v('Microsoft Laura - Spanish (Spain)', 'es-ES'),
+      v('Microsoft Pablo - Spanish (Spain)', 'es-ES'),
+      v('Google español', 'es-ES', false),
+    ];
+    expect(pickVoice(windows)).toBeNull();
+  });
+
+  it('keeps a good local voice next to a Windows desktop one', () => {
+    const voices = [v('Microsoft Helena - Spanish (Spain)', 'es-ES'), v('Monica', 'es-ES')];
+    expect(pickVoice(voices)?.name).toBe('Monica');
+  });
 });

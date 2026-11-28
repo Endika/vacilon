@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.9](https://github.com/Endika/vacilon/compare/v0.1.8...v0.1.9) (2026-11-28)
+
+
+### Bug Fixes
+
+* **voice:** bring her own voice over the Windows desktop voices ([2c586d9](https://github.com/Endika/vacilon/commit/2c586d94e6c86757e84f8a22969d3300f3edfa34))
+
 ## [0.1.8](https://github.com/Endika/vacilon/compare/v0.1.7...v0.1.8) (2026-11-23)
 
 

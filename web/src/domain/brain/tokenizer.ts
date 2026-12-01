@@ -4,6 +4,7 @@ export interface TokenizerJson {
 }
 
 export const PRE_TOKENIZE =
+  // Stryker disable next-line Regex: the lone `\s` alternative is only reached for a single space the one before it left behind
   /'s|'t|'re|'ve|'m|'ll|'d| ?\p{L}+| ?\p{N}+| ?[^\s\p{L}\p{N}]+|\s+(?!\S)|\s+/gu;
 
 function buildByteToChar(): string[] {

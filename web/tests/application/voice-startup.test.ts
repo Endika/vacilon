@@ -55,6 +55,14 @@ describe('VoiceStartup', () => {
     expect(events.filter((e) => e === 'unlock')).toHaveLength(1);
   });
 
+  it('builds from the gesture itself when the brain was already loaded', async () => {
+    const { startup, events } = setup();
+    startup.brainLoaded();
+    startup.gesture();
+    await flush();
+    expect(events).toContain('build');
+  });
+
   it('keeps the system voice when the audio output cannot open', async () => {
     const { startup, events } = setup(false);
     startup.gesture();

@@ -17,6 +17,7 @@ export interface VoiceStartupDeps {
 export class VoiceStartup {
   private gestured = false;
   private brainReady = false;
+  // Stryker disable next-line BooleanLiteral: gesture() sets it before prepare() can pass the gestured check
   private audioOpen = false;
   private started = false;
 

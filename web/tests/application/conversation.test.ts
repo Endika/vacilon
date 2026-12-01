@@ -94,7 +94,9 @@ describe('Conversation', () => {
   });
 
   it('shows the fallback when the brain fails and keeps going', async () => {
+    const asked: string[] = [];
     const { conversation, events } = setup({
+      followQuestion: (reply) => (asked.push(reply), null),
       brain: {
         reply: async () => {
           throw new Error('boom');
@@ -104,6 +106,68 @@ describe('Conversation', () => {
     await conversation.submit('hola');
     expect(events).toContain(`say:${FALLBACK}`);
     expect(conversation.busy).toBe(false);
+    expect(asked).toEqual([]);
+  });
+
+  it('streams the partial answer into the bubble', async () => {
+    const { conversation, events } = setup({
+      brain: {
+        reply: async (_text, onToken) => {
+          onToken('Hola ami');
+          return 'Hola amigo';
+        },
+      },
+    });
+    await conversation.submit('hola');
+    const start = events.indexOf('thinking:true');
+    expect(events.slice(start, start + 3)).toEqual([
+      'thinking:true',
+      'bubble:Hola ami',
+      'thinking:false',
+    ]);
+  });
+
+  it('shows the fallback when a trick fails', async () => {
+    const { conversation, events } = setup({
+      tricks: [
+        tell(async () => {
+          throw new Error('boom');
+        }),
+      ],
+    });
+    await conversation.submit('un cuento');
+    expect(events.at(-3)).toBe(`bubble:${FALLBACK}`);
+    expect(conversation.busy).toBe(false);
+  });
+
+  it('sends a serious topic to the brain even with a name or a follow-up open', async () => {
+    const asked: string[] = [];
+    const { conversation, events } = setup({
+      brain: { reply: async (text) => (asked.push(text), 'vale') },
+      tricks: [tell(async () => async () => PASS)],
+    });
+    await conversation.submit('quien soy, tengo miedo');
+    await conversation.submit('un cuento');
+    await conversation.submit('tengo miedo');
+    expect(asked).toEqual(['quien soy, tengo miedo', 'tengo miedo']);
+    expect(events.filter((e) => e === 'say:vale')).toHaveLength(2);
+  });
+
+  it('prefers a new trick over the follow-up still open', async () => {
+    let runs = 0;
+    const heard: string[] = [];
+    const { conversation } = setup({
+      tricks: [
+        tell(async () => {
+          runs++;
+          return async (text) => (heard.push(text), null);
+        }),
+      ],
+    });
+    await conversation.submit('un cuento');
+    await conversation.submit('otro cuento');
+    expect(runs).toBe(2);
+    expect(heard).toEqual([]);
   });
 
   it('runs a trick and then routes the next message to its follow-up', async () => {

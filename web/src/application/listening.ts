@@ -40,9 +40,12 @@ export class Listening {
   private readonly ear: Ear;
   private readonly timer: StartTimer;
   private held = false;
+  // Stryker disable next-line BooleanLiteral: the ear reports its loading state synchronously on the first press, before release() reads it
   private earLoading = false;
   private active = false;
+  // Stryker disable next-line BooleanLiteral: armTimers() resets it before any timer can read it
   private heard = false;
+  // Stryker disable next-line ArrayDeclaration: clearTimers() only runs after armTimers() replaced the list
   private cancelTimers: Array<() => void> = [];
 
   constructor(private readonly deps: ListeningDeps) {
@@ -115,6 +118,7 @@ export class Listening {
 
   private clearTimers(): void {
     for (const cancel of this.cancelTimers) cancel();
+    // Stryker disable next-line ArrayDeclaration: the list is replaced by armTimers() before it is read again
     this.cancelTimers = [];
   }
 

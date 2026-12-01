@@ -51,6 +51,7 @@ describe('Speaking', () => {
     handlers()?.onLevel?.(0.5);
     handlers()?.onEnd();
     await spoken;
+    await vi.advanceTimersByTimeAsync(10_000);
     expect(events).toEqual([
       'startSpeaking',
       'speak:hola',
@@ -74,17 +75,41 @@ describe('Speaking', () => {
     speaking.resume();
     const spoken = speaking.speak('hola');
     expect(events).toEqual(['startSpeaking']);
-    await vi.advanceTimersByTimeAsync(4 * 55);
+    await vi.advanceTimersByTimeAsync(4 * 55 - 1);
+    expect(events).toEqual(['startSpeaking']);
+    await vi.advanceTimersByTimeAsync(1);
     await spoken;
     expect(events).toEqual(['startSpeaking', 'stopSpeaking']);
   });
 
+  it('a new line cuts short the silent mouthing of the one before', async () => {
+    const { speaking, events } = setup({ canSpeak: false });
+    speaking.resume();
+    void speaking.speak('hola');
+    await vi.advanceTimersByTimeAsync(100);
+    void speaking.speak('hola');
+    await vi.advanceTimersByTimeAsync(4 * 55 - 100 + 1);
+    expect(events).toEqual(['startSpeaking', 'startSpeaking']);
+  });
+
+  it('silence cancels the voice and the silent mouthing', async () => {
+    const { speaking, events } = setup({ canSpeak: false });
+    speaking.resume();
+    void speaking.speak('hola');
+    speaking.silence();
+    await vi.advanceTimersByTimeAsync(4 * 55);
+    expect(events).toEqual(['startSpeaking', 'cancel']);
+  });
+
   it('still resolves through the guard when the voice never ends', async () => {
-    const { speaking } = setup();
+    const { speaking, events } = setup();
     speaking.resume();
     const spoken = speaking.speak('hola');
-    await vi.advanceTimersByTimeAsync(4 * 120 + 3000);
+    await vi.advanceTimersByTimeAsync(4 * 120 + 3000 - 1);
+    expect(events).toEqual(['startSpeaking', 'speak:hola']);
+    await vi.advanceTimersByTimeAsync(1);
     await spoken;
+    expect(events).toEqual(['startSpeaking', 'speak:hola', 'stopSpeaking']);
   });
 
   it('toggling the mute silences the face', () => {
@@ -94,5 +119,6 @@ describe('Speaking', () => {
     expect(events).toEqual(['stopSpeaking']);
     speaking.toggleMute();
     expect(voice.muted).toBe(false);
+    expect(events).toEqual(['stopSpeaking']);
   });
 });

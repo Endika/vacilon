@@ -27,6 +27,7 @@ export class Ear {
   private loading?: Promise<boolean>;
   private capture?: Capture;
   private session?: Promise<Outcome>;
+  // Stryker disable next-line BooleanLiteral: press() sets it before anything reads it
   private held = false;
 
   constructor(
@@ -83,6 +84,7 @@ export class Ear {
   }
 
   private async finish(): Promise<EarResult> {
+    // Stryker disable next-line OptionalChaining: finish() only runs after start() stored the capture
     this.capture?.stop();
     this.capture = undefined;
     this.handlers.onListening(false);
@@ -107,6 +109,7 @@ export class Ear {
       await engine.load((fraction) => this.handlers.onLoading({ done: false, fraction }));
       this.engine = engine;
       return true;
+      // Stryker disable next-line BlockStatement: an undefined result is as falsy as false for ensureLoaded's caller
     } catch {
       return false;
     } finally {

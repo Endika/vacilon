@@ -49,6 +49,7 @@ describe('VoiceStartup', () => {
     expect(events).toEqual([]);
     startup.gesture();
     startup.gesture();
+    startup.brainLoaded();
     await flush();
     expect(events.filter((e) => e === 'build')).toHaveLength(1);
     expect(events.filter((e) => e === 'unlock')).toHaveLength(1);

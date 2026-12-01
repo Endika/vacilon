@@ -60,34 +60,35 @@ class FakeClock {
 
 const settle = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 0));
 
-function setup({ canListen = true } = {}) {
+function setup({ canListen = true, supported = true } = {}) {
   const engine = new FakeEngine();
   const capture = new FakeCapture();
   const clock = new FakeClock();
   const submitted: string[] = [];
   const said: string[] = [];
+  const log: string[] = [];
   const listening = new Listening({
     engine: () => engine,
     capture: () => capture,
-    supported: () => true,
+    supported: () => supported,
     face: {
-      stopSpeaking: () => undefined,
-      startListening: () => undefined,
-      stopListening: () => undefined,
+      stopSpeaking: () => void log.push('face:stopSpeaking'),
+      startListening: () => void log.push('face:startListening'),
+      stopListening: () => void log.push('face:stopListening'),
     },
     canListen: () => canListen,
-    silence: () => undefined,
+    silence: () => void log.push('silence'),
     submit: (text) => submitted.push(text),
     say: (text) => said.push(text),
     view: {
-      loading: () => undefined,
-      partial: () => undefined,
-      listening: () => undefined,
-      hide: () => undefined,
+      loading: (on) => void log.push(`loading:${on}`),
+      partial: (text) => void log.push(`partial:${text}`),
+      listening: (on) => void log.push(`listening:${on}`),
+      hide: () => void log.push('hide'),
     },
     timer: clock.timer,
   });
-  return { listening, engine, capture, clock, submitted, said };
+  return { listening, engine, capture, clock, submitted, said, log };
 }
 
 describe('Listening', () => {
@@ -145,6 +146,65 @@ describe('Listening', () => {
   it('ignores taps while a message is being answered', async () => {
     const { listening, capture } = setup({ canListen: false });
     listening.toggle();
+    await settle();
+    expect(capture.running).toBe(false);
+  });
+
+  it('tells the view and the face everything that happens, in order', async () => {
+    const { listening, engine, log } = setup();
+    expect(listening.listening).toBe(false);
+    listening.toggle();
+    await settle();
+    expect(listening.listening).toBe(true);
+    engine.onPartial('hola');
+    listening.toggle();
+    await settle();
+    expect(listening.listening).toBe(false);
+    expect(log).toEqual([
+      'silence',
+      'face:stopSpeaking',
+      'loading:true',
+      'loading:false',
+      'listening:true',
+      'face:startListening',
+      'partial:hola',
+      'listening:false',
+      'face:stopListening',
+      'partial:hola chispa',
+    ]);
+  });
+
+  it('can be tapped again once the message is sent', async () => {
+    const { listening, capture } = setup();
+    for (const running of [true, false, true]) {
+      listening.toggle();
+      await settle();
+      expect(capture.running).toBe(running);
+    }
+  });
+
+  it('does nothing when released without a tap', async () => {
+    const { listening, log, said } = setup();
+    await listening.release();
+    expect(log).toEqual([]);
+    expect(said).toEqual([]);
+  });
+
+  it('hides the button when the ear is unavailable', async () => {
+    const { listening, log, said } = setup({ supported: false });
+    expect(listening.available()).toBe(false);
+    listening.toggle();
+    await listening.release();
+    expect(log).toEqual(['silence', 'face:stopSpeaking', 'hide']);
+    expect(said).toEqual([]);
+  });
+
+  it('gives up when only empty partials came in', async () => {
+    const { listening, engine, capture, clock } = setup();
+    listening.toggle();
+    await settle();
+    engine.onPartial('');
+    clock.advance(NO_SPEECH_MS);
     await settle();
     expect(capture.running).toBe(false);
   });

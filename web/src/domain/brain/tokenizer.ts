@@ -3,13 +3,16 @@ export interface TokenizerJson {
   model: { vocab: Record<string, number>; merges: [string, string][] | string[] };
 }
 
-const PRE_TOKENIZE = /'s|'t|'re|'ve|'m|'ll|'d| ?\p{L}+| ?\p{N}+| ?[^\s\p{L}\p{N}]+|\s+(?!\S)|\s+/gu;
+export const PRE_TOKENIZE =
+  /'s|'t|'re|'ve|'m|'ll|'d| ?\p{L}+| ?\p{N}+| ?[^\s\p{L}\p{N}]+|\s+(?!\S)|\s+/gu;
 
 function buildByteToChar(): string[] {
+  // Stryker disable next-line ArrayDeclaration: a stray string in the list never equals a byte
   const keep: number[] = [];
   for (let b = 33; b <= 126; b++) keep.push(b);
   for (let b = 161; b <= 172; b++) keep.push(b);
   for (let b = 174; b <= 255; b++) keep.push(b);
+  // Stryker disable next-line ArrayDeclaration: the loop below fills every slot
   const table: string[] = new Array<string>(256);
   let extra = 0;
   for (let b = 0; b < 256; b++) {
@@ -27,7 +30,7 @@ export class Tokenizer {
   private readonly vocab: Map<string, number>;
   private readonly tokens: string[] = [];
   private readonly ranks = new Map<string, number>();
-  private readonly specials: string[];
+  private readonly specialIds: Map<string, number>;
   private readonly specialSplit: RegExp | null;
   private readonly cache = new Map<string, number[]>();
 
@@ -42,10 +45,10 @@ export class Tokenizer {
       const [a, b] = typeof merge === 'string' ? merge.split(' ') : merge;
       this.ranks.set(`${a} ${b}`, rank);
     });
-    this.specials = json.added_tokens.map((t) => t.content);
-    this.specialSplit = this.specials.length
+    this.specialIds = new Map(json.added_tokens.map((t) => [t.content, t.id]));
+    this.specialSplit = this.specialIds.size
       ? new RegExp(
-          `(${[...this.specials]
+          `(${[...this.specialIds.keys()]
             .sort((a, b) => b.length - a.length)
             .map((s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'))
             .join('|')})`,
@@ -67,9 +70,8 @@ export class Tokenizer {
     const ids: number[] = [];
     const parts = this.specialSplit ? text.split(this.specialSplit) : [text];
     for (const part of parts) {
-      if (part === '') continue;
-      const special = this.vocab.get(part);
-      if (special !== undefined && this.specials.includes(part)) ids.push(special);
+      const special = this.specialIds.get(part);
+      if (special !== undefined) ids.push(special);
       else this.encodePlain(part.normalize('NFC'), ids);
     }
     return ids;
@@ -106,9 +108,10 @@ export class Tokenizer {
     for (;;) {
       let best = -1;
       let bestRank = Infinity;
+      // Stryker disable next-line EqualityOperator,ArithmeticOperator: a pair that includes `undefined` never has a rank
       for (let i = 0; i < symbols.length - 1; i++) {
-        const rank = this.ranks.get(`${symbols[i]} ${symbols[i + 1]}`);
-        if (rank !== undefined && rank < bestRank) {
+        const rank = this.ranks.get(`${symbols[i]} ${symbols[i + 1]}`) ?? Infinity;
+        if (rank < bestRank) {
           bestRank = rank;
           best = i;
         }

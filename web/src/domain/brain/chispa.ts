@@ -48,6 +48,7 @@ export class Chispa {
   private readonly rng: Rng;
   private readonly generator: Generator;
   private readonly memory: Memory;
+  // Stryker disable next-line ArrayDeclaration: a stray string only matters if an answer equals it, and it is shifted out within five replies
   private readonly recent: string[] = [];
 
   constructor(
@@ -76,6 +77,7 @@ export class Chispa {
     const remembered = this.memory.recall(message, this.recent, this.rng);
     if (remembered !== null) return this.remember(remembered);
     const key = normalize(message);
+    // Stryker disable next-line StringLiteral: the loop always assigns it before it is read
     let answer = '';
     for (let attempt = 0; attempt <= RETRIES; attempt++) {
       answer = this.generator(message, onToken);

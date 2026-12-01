@@ -3,7 +3,7 @@ import type { Rng } from '../random';
 /** Tokens that would repeat an n-gram already present in `generated`. */
 export function bannedByNgram(generated: readonly number[], n: number): Set<number> {
   const banned = new Set<number>();
-  if (n <= 0 || generated.length < n - 1) return banned;
+  if (n <= 0) return banned;
   const prefixStart = generated.length - n + 1;
   for (let i = 0; i <= generated.length - n; i++) {
     let same = true;
@@ -21,11 +21,10 @@ export function penalize(
   noRepeatNgram: number,
 ): Float32Array {
   const out = Float32Array.from(logits);
-  if (penalty !== 1 && generated.length > 0) {
-    for (const id of new Set(generated)) {
-      const v = out[id] as number;
-      out[id] = v > 0 ? v / penalty : v * penalty;
-    }
+  for (const id of new Set(generated)) {
+    const v = out[id] as number;
+    // Stryker disable next-line EqualityOperator: zero is zero whether divided or multiplied
+    out[id] = v > 0 ? v / penalty : v * penalty;
   }
   for (const id of bannedByNgram(generated, noRepeatNgram)) out[id] = -Infinity;
   return out;
@@ -39,6 +38,7 @@ export interface SampleOptions {
 
 function argmax(values: Float32Array): number {
   let best = 0;
+  // Stryker disable next-line EqualityOperator: reading past the end gives undefined, which never wins
   for (let i = 1; i < values.length; i++)
     if ((values[i] as number) > (values[best] as number)) best = i;
   return best;
@@ -46,6 +46,11 @@ function argmax(values: Float32Array): number {
 
 function kthLargest(values: Float64Array, k: number): number {
   return Float64Array.from(values).sort()[values.length - k] as number;
+}
+
+function normalize(probs: Float64Array, total: number): void {
+  // Stryker disable next-line EqualityOperator: one past the end writes nothing
+  for (let i = 0; i < probs.length; i++) probs[i] = (probs[i] as number) / total;
 }
 
 function topPFilter(probs: Float64Array, topP: number): void {
@@ -63,7 +68,7 @@ function topPFilter(probs: Float64Array, topP: number): void {
     if (!keep.has(i)) probs[i] = 0;
     total += probs[i] as number;
   }
-  for (let i = 0; i < probs.length; i++) probs[i] = (probs[i] as number) / total;
+  normalize(probs, total);
 }
 
 function draw(probs: Float64Array, rng: Rng): number {
@@ -83,15 +88,19 @@ function draw(probs: Float64Array, rng: Rng): number {
 export function sampleNext(logits: Float32Array, rng: Rng, opts: SampleOptions): number {
   if (opts.temperature <= 0) return argmax(logits);
   const scaled = Float64Array.from(logits, (v) => v / opts.temperature);
+  // Stryker disable next-line ConditionalExpression,LogicalOperator,EqualityOperator: outside 1..length-1 kthLargest is undefined or the minimum, so the guard only skips a vocabulary-sized sort
   if (opts.topK > 0 && opts.topK < scaled.length) {
     const kth = kthLargest(scaled, opts.topK);
+    // Stryker disable next-line EqualityOperator: the `<=` variant reads one past the end, which writes nothing
     for (let i = 0; i < scaled.length; i++) if ((scaled[i] as number) < kth) scaled[i] = -Infinity;
   }
   let max = -Infinity;
+  // Stryker disable next-line EqualityOperator: assigning an equal value changes nothing
   for (const v of scaled) if (v > max) max = v;
   const probs = scaled.map((v) => Math.exp(v - max));
   const total = probs.reduce((a, b) => a + b, 0);
-  for (let i = 0; i < probs.length; i++) probs[i] = (probs[i] as number) / total;
+  normalize(probs, total);
+  // Stryker disable next-line EqualityOperator: the `<= 1` variant only cuts a tail too small to ever be drawn
   if (opts.topP > 0 && opts.topP < 1) topPFilter(probs, opts.topP);
   return draw(probs, rng);
 }

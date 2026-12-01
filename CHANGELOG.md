@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.11](https://github.com/Endika/vacilon/compare/v0.1.10...v0.1.11) (2026-12-01)
+
+
+### Bug Fixes
+
+* read only the calculator's own operator words ([c07c7ff](https://github.com/Endika/vacilon/commit/c07c7ffd64aa42defe1b0bf93cbb03237768b806))
+
 ## [0.1.10](https://github.com/Endika/vacilon/compare/v0.1.9...v0.1.10) (2026-12-01)
 
 

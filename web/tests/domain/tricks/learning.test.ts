@@ -8,7 +8,8 @@ import {
   type ColorId,
 } from '../../../src/domain/tricks/content/colors';
 import { FACTS } from '../../../src/domain/tricks/content/facts';
-import { HINTS } from '../../../src/domain/tricks/content/problems';
+import { HINTS, PROBLEM_HOOKS } from '../../../src/domain/tricks/content/problems';
+import { CHEERS } from '../../../src/domain/tricks/content/challenge';
 import { TEACH_WORDS } from '../../../src/domain/tricks/content/morse';
 import { createColorQuiz } from '../../../src/domain/tricks/color-quiz';
 import { mentionsColor } from '../../../src/domain/tricks/color-mix';
@@ -269,6 +270,10 @@ describe('math problem', () => {
     expect(tails[1]).toContain('¡Ya van 2 seguidos! ¿Otro más difícil?');
     expect(tails[0]).not.toContain('¿Otro más difícil?');
     expect(tails[0]).not.toContain('  ');
+    const plain = CHEERS.flatMap((cheer) =>
+      PROBLEM_HOOKS.map((hook) => `¡Correcto! ${cheer} ${hook}`),
+    );
+    expect(plain).toContain(tails[0]);
     expect(tails[2]).toContain('¡Ya van 3 seguidos!');
     expect(tails[2]).not.toContain('¿Otro más difícil?');
     expect(tails[0]).not.toContain('seguidos');

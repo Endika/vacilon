@@ -45,22 +45,25 @@ export function createAnswering(rng: Rng) {
       const normalized = normalizeForFilter(text);
       if (GIVE_UP.some((pattern) => pattern.test(normalized))) return challenge.reveal(stage);
       const verdict = challenge.judge(normalized);
-      if (verdict === 'right') return challenge.right(stage);
-      if (verdict === 'unclear') {
-        if (nudged) return PASS;
-        await stage.say(nudge());
-        return awaitAnswer(challenge, misses, true);
+      switch (verdict) {
+        case 'right':
+          return challenge.right(stage);
+        case 'unclear':
+          if (nudged) return PASS;
+          await stage.say(nudge());
+          return awaitAnswer(challenge, misses, true);
+        case 'wrong':
+          if (misses >= 1) return challenge.reveal(stage);
+          await stage.say(`${retryOpener()} ${challenge.hint} ${retryHook()}`);
+          return awaitAnswer(challenge, misses + 1, nudged);
       }
-      if (misses >= 1) return challenge.reveal(stage);
-      await stage.say(`${retryOpener()} ${challenge.hint} ${retryHook()}`);
-      return awaitAnswer(challenge, misses + 1, nudged);
     };
   }
 
   return {
     awaitAnswer: (challenge: Challenge) => awaitAnswer(challenge),
     /** Celebrates, naming whoever is known, then adds the tail. */
-    cheer: (names: readonly string[], tail = ''): string =>
+    cheer: (names: readonly string[], tail?: string): string =>
       [praise(names) || '¡Correcto!', cheer(), tail].filter(Boolean).join(' '),
     miss: (explanation: string): string => `${missOpener()} ${explanation} ${missHook()}`,
   };

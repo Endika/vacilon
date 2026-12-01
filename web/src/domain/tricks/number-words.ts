@@ -71,14 +71,14 @@ const HUNDREDS = new Map<string, number>(
   }),
 );
 
-const VOCABULARY = new Set([...SMALL.keys(), ...TENS.keys(), ...HUNDREDS.keys(), 'cien', 'y']);
+const UNITS = new Map([...SMALL].filter(([, value]) => value >= 1 && value <= 9));
 
 function belowHundred(tokens: string[]): number | null {
   if (tokens.length === 1) return SMALL.get(tokens[0]) ?? TENS.get(tokens[0]) ?? null;
   if (tokens.length === 3 && tokens[1] === 'y') {
-    const unit = SMALL.get(tokens[2]);
     const tens = TENS.get(tokens[0]);
-    return tens !== undefined && unit !== undefined && unit >= 1 && unit <= 9 ? tens + unit : null;
+    const unit = UNITS.get(tokens[2]);
+    return tens === undefined || unit === undefined ? null : tens + unit;
   }
   return null;
 }
@@ -95,8 +95,9 @@ export function parseNumberWords(tokens: string[]): number | null {
 
 function findInWords(normalized: string): number | null {
   const tokens = normalized.split(' ');
+  // Stryker disable next-line EqualityOperator: starting past the last token leaves no run to parse
   for (let start = 0; start < tokens.length; start++) {
-    if (!VOCABULARY.has(tokens[start])) continue;
+    // Stryker disable next-line EqualityOperator: an empty run parses to null
     for (let end = tokens.length; end > start; end--) {
       const value = parseNumberWords(tokens.slice(start, end));
       if (value !== null) return value;

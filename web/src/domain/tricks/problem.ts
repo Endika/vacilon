@@ -115,8 +115,6 @@ export function count(amount: number, item: Item): string {
   return `${amount} ${amount === 1 ? item.singular : item.plural}`;
 }
 
-const capitalize = (text: string): string => text.charAt(0).toUpperCase() + text.slice(1);
-
 const fits = (list: { for?: string[] }, kind: string): boolean =>
   !list.for || list.for.includes(kind);
 
@@ -135,14 +133,13 @@ function tell(scene: Scene, plan: Plan, item: Item, rng: Rng): string {
   const who = pickWho(rng);
   const names = { who, other: pickOther(who, rng) };
   const say = (template: string, amount?: number): string =>
-    capitalize(
-      fill(template, {
-        ...names,
-        n: amount === undefined ? '' : count(amount, item),
-        items: item.plural,
-        cuantos: item.gender === 'm' ? 'Cuántos' : 'Cuántas',
-      }),
-    );
+    fill(template, {
+      ...names,
+      // Stryker disable next-line ConditionalExpression,StringLiteral: only the question has no amount, and it has no {n}
+      n: amount === undefined ? '' : count(amount, item),
+      items: item.plural,
+      cuantos: item.gender === 'm' ? 'Cuántos' : 'Cuántas',
+    });
   const phrase = ({ op, amount }: Step): string => {
     const options: Phrase[] = scene[op].filter((p) => fits(p, item.kind));
     return say(pick(options, rng).text, amount);

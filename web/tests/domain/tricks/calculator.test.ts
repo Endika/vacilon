@@ -32,6 +32,13 @@ const QUESTIONS: Array<[string, Calculation]> = [
   ['cuanto es ciento veinte menos veinte', { left: 120, operator: 'minus', right: 20 }],
   ['cuanto es 2 mas 2 chispa', { left: 2, operator: 'plus', right: 2 }],
   ['kuanto es 4 mas 4', { left: 4, operator: 'plus', right: 4 }],
+  ['tres x cuatro', { left: 3, operator: 'times', right: 4 }],
+  ['8-3', { left: 8, operator: 'minus', right: 3 }],
+  ['ciento dos mas tres', { left: 102, operator: 'plus', right: 3 }],
+  ['hola mas cuatro por dos', { left: 4, operator: 'times', right: 2 }],
+  ['tres mas hola dos por cinco', { left: 2, operator: 'times', right: 5 }],
+  ['cuanto es 3 mas 4 es mejor', { left: 3, operator: 'plus', right: 4 }],
+  ['tres mas cuatro hoy siete', { left: 3, operator: 'plus', right: 4 }],
 ];
 
 const NOT_CALCULATIONS = [
@@ -47,6 +54,10 @@ const NOT_CALCULATIONS = [
   'siete más cinco es doce',
   '2 + 2 = 4',
   'tres por cuatro igual a doce',
+  'tres mas cuatro da siete',
+  'dos por dos dan cuatro',
+  '7a mas 5',
+  'a7 mas 5',
 ];
 
 describe('parseCalculation', () => {

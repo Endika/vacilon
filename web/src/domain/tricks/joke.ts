@@ -8,7 +8,7 @@ export function createJoke(rng: Rng): Trick {
   const laugh = randomNoRepeat(JOKE_LAUGHS, rng);
   return {
     id: 'joke',
-    triggers: [/\bchiste\w*/],
+    triggers: [/\bchiste/],
     async run(stage) {
       const joke = nextJoke();
       await stage.say(joke.setup);

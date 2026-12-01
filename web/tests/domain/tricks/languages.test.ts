@@ -12,7 +12,9 @@ import {
   WORD_HOOKS,
   WORD_UNKNOWN,
   WORDS,
+  LANGUAGE_NAMES,
   type Language,
+  type Word,
 } from '../../../src/domain/tricks/content/words';
 import { createLanguageQuiz, quizWords } from '../../../src/domain/tricks/language-quiz';
 import { createLanguages, sayWord } from '../../../src/domain/tricks/languages';
@@ -56,6 +58,10 @@ describe('language triggers', () => {
     'hablo euskera en el cole',
     '¿qué significa eso?',
     'mi perro se llama Toby',
+    'juguemos a las cartas',
+    'enséñame a leer',
+    'un concurso de baile',
+    'sabes mucho',
   ])('%s -> none', (text) => {
     expect(idFor(text)).toBeNull();
   });
@@ -89,6 +95,22 @@ describe('translating words', () => {
   it('owns up to words it does not know without repeating them', async () => {
     const text = await ask('¿cómo se dice dinosaurio en inglés?');
     expect(WORD_UNKNOWN).toContain(text);
+  });
+
+  it.each([
+    '¿qué significa etxea en inglés?',
+    '¿qué significa dog en euskera?',
+    '¿cómo se dice dog en inglés?',
+    '¿cómo se dice perro en castellano?',
+  ])('does not translate %s', async (text) => {
+    expect(WORD_UNKNOWN).toContain(await ask(text));
+  });
+
+  it('adds nothing after a word that needs no note', () => {
+    for (const word of WORDS) {
+      if (!word.euNote) expect(sayWord(word, 'eu', SAY_WORD[0])).not.toMatch(/ $/);
+      if (!word.sounds) expect(sayWord(word, 'en', SAY_WORD[0])).not.toMatch(/ $/);
+    }
   });
 
   it('knows every Spanish form of every word', () => {
@@ -161,6 +183,49 @@ describe('language quiz', () => {
     expect(passed.next).toBe(PASS);
   });
 
+  it.each([
+    [0.49, 'juguemos a los idiomas', 'en', 'Cómo se dice'],
+    [0.5, 'juguemos a los idiomas', 'eu', 'Qué significa'],
+    [0.49, 'juguemos al euskera', 'eu', 'Cómo se dice'],
+    [0.5, 'juguemos al inglés', 'en', 'Qué significa'],
+  ] as const)('with draws of %s, %s asks in %s: "%s"', async (draw, text, language, ask) => {
+    const { stage, calls } = fakeStage();
+    await createLanguageQuiz(() => draw).run(stage, text);
+    expect(said(calls)[0]).toContain(`¿${ask} «`);
+    expect(said(calls)[0]).toContain(` en ${LANGUAGE_NAMES[language]}?`);
+  });
+
+  it('only asks words that suit the language', async () => {
+    for (const language of ['en', 'eu'] as const) {
+      const allowed = new Set(quizWords(language));
+      for (let seed = 1; seed <= 30; seed++) {
+        const { question } = await start(`juguemos al ${LANGUAGE_NAMES[language]}`, seed);
+        const toForeign = /¿Cómo se dice «(.+?)»/.exec(question);
+        const asked = toForeign
+          ? WORDS.find((w) => w.es[0] === toForeign[1])
+          : WORDS.find((w) => w[language][0] === /¿Qué significa «(.+?)»/.exec(question)?.[1]);
+        expect(allowed.has(asked as never), question).toBe(true);
+      }
+    }
+  });
+
+  it('repeats the word and its translation when the answer is right', async () => {
+    for (let seed = 1; seed <= 20; seed++) {
+      const { question, followUp } = await start('juguemos al inglés', seed);
+      const asked = /«(.+?)»/.exec(question)?.[1];
+      const word = WORDS.find((w) => w.es[0] === asked || w.en[0] === asked) as Word;
+      const { lines } = await reply(followUp, answerTo(question, 'en'));
+      expect(lines[0].toLowerCase(), question).toContain(`«${word.en[0].toLowerCase()}»`);
+      expect(lines[0].toLowerCase(), question).toContain(`«${word.es[0].toLowerCase()}»`);
+    }
+  });
+
+  it('counts three words as a wrong answer and more as noise', async () => {
+    const { followUp } = await start('juguemos al inglés', 3);
+    expect((await reply(followUp, 'zapato rojo grande')).lines[0]).toContain('Pista');
+    expect((await reply(followUp, 'zapato rojo grande muy')).lines[0]).not.toContain('Pista');
+  });
+
   it('only asks words that differ from Spanish', () => {
     const asked = (language: Language) => quizWords(language).map((w) => w.es[0]);
     expect(asked('en').length).toBeGreaterThan(140);
@@ -168,6 +233,8 @@ describe('language quiz', () => {
     expect(asked('en')).not.toContain('chocolate');
     expect(asked('eu')).not.toContain('patata');
     expect(asked('eu')).not.toContain('hermano');
+    expect(quizWords('en').some((w) => w.euNote)).toBe(true);
+    expect(quizWords('eu').some((w) => w.euNote)).toBe(false);
   });
 });
 

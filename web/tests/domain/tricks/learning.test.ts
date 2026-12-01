@@ -11,6 +11,7 @@ import { FACTS } from '../../../src/domain/tricks/content/facts';
 import { HINTS } from '../../../src/domain/tricks/content/problems';
 import { TEACH_WORDS } from '../../../src/domain/tricks/content/morse';
 import { createColorQuiz } from '../../../src/domain/tricks/color-quiz';
+import { mentionsColor } from '../../../src/domain/tricks/color-mix';
 import { createColors } from '../../../src/domain/tricks/colors';
 import { createFact } from '../../../src/domain/tricks/fact';
 import { createMathProblem } from '../../../src/domain/tricks/math-problem';
@@ -54,14 +55,26 @@ const MATCHES: Record<string, string[]> = {
     'qué pasa si mezclo rojo con blanco',
     'qué sale al mezclar los colores',
     'azul con amarillo qué color sale',
+    'mezclo colores',
   ],
-  'color-quiz': ['juguemos a los colores', 'quiero jugar a los colores', 'un concurso de colores'],
+  'color-quiz': [
+    'juguemos a los colores',
+    'quiero jugar a los colores',
+    'un concurso de colores',
+    'juguemos colores',
+    'jugamos a colores',
+  ],
   morse: [
     '¿cómo se dice hola en Morse?',
     'escribe hola en morse',
     'enséñame Morse',
     'quiero aprender morse',
     'dime sos en código morse',
+    'quiero aprender a hacer cosas con el morse',
+    'practicar morse',
+    'jugamos a morse',
+    'juguemos a morse',
+    'hablar morse',
   ],
 };
 
@@ -74,8 +87,15 @@ const NO_MATCH = [
   'mi color favorito es rojo y azul',
   'mezclo la ensalada',
   'me gusta el morse',
+  'quiero desaprender morse',
+  'quiero aprender morses',
   'tengo un dato',
   'tengo una resta',
+  'dime algo',
+  'tengo un dato nuevo',
+  'mi madre dice sabías que',
+  'qué bonito el azul y el rojo',
+  'que bonito el azul y el rojo',
 ];
 
 describe('learning trick triggers', () => {
@@ -294,8 +314,9 @@ describe('colors', () => {
     expect(MIX_UNKNOWN).toContain(await answer('qué sale si mezclo rosa con verde'));
   });
 
-  it('asks for two colours when it only hears one', async () => {
+  it('asks for two colours when it hears fewer', async () => {
     expect(await answer('qué sale si mezclo los colores')).toContain('Dime dos colores');
+    expect(await answer('qué sale si mezclo rojo')).toContain('Dime dos colores');
   });
 });
 
@@ -342,6 +363,53 @@ describe('color quiz', () => {
     expect(first.lines[0]).toContain('Pista');
   });
 
+  it('knows every colour word and quiz answer, and nothing else', () => {
+    for (const color of Object.values(COLORS))
+      for (const word of color.words) expect(mentionsColor(`es ${word}`), word).toBe(true);
+    for (const { answers } of MIXES)
+      for (const answer of answers) expect(mentionsColor(`es ${answer}`), answer).toBe(true);
+    expect(mentionsColor('jolines')).toBe(false);
+  });
+
+  it('says the result when she is right, with or without names', async () => {
+    const { followUp, mix } = await ask();
+    const done = await reply(followUp, mix.answers[0]);
+    expect(done.lines[0]).toContain(`Sí, sale ${mix.result}.`);
+    const quiz = createColorQuiz(mulberry32(4));
+    const { stage, calls } = fakeStage();
+    const first = (await quiz.run(stage, 'juguemos a los colores')) as FollowUp;
+    const answer = fakeStage();
+    const asked = MIXES.find((m) =>
+      said(calls)[0].includes(`${COLORS[m.a].name} con ${COLORS[m.b].name}?`),
+    );
+    await first(asked?.answers[0] ?? '', answer.stage);
+    expect(said(answer.calls)[0]).toMatch(/^¡Correcto! /);
+  });
+
+  it('nudges once on noise, then lets the brain talk', async () => {
+    const { followUp } = await ask();
+    const first = await reply(followUp, 'jolines');
+    expect(first.lines).toHaveLength(1);
+    expect(first.lines[0]).not.toContain('Pista');
+    const second = await reply(first.next as FollowUp, 'jolines');
+    expect(second.next).toBe(PASS);
+  });
+
+  it('only asks about mixes with a one-word result', async () => {
+    const quiz = createColorQuiz(mulberry32(8));
+    const { stage, calls } = fakeStage();
+    let followUp = (await quiz.run(stage, 'juguemos a los colores')) as FollowUp;
+    for (let i = 0; i < MIXES.length; i++) {
+      const done = (await followUp('me rindo', stage)) as FollowUp;
+      followUp = (await done('otro', stage)) as FollowUp;
+    }
+    const asked = said(calls).flatMap((line) =>
+      MIXES.filter((m) => line.includes(`${COLORS[m.a].name} con ${COLORS[m.b].name}?`)),
+    );
+    expect(asked.length).toBeGreaterThan(MIXES.length);
+    for (const mix of asked) expect(mix.result).not.toContain(' ');
+  });
+
   it('offers another round after the result', async () => {
     const { followUp } = await ask();
     const done = await reply(followUp, 'me rindo');
@@ -379,6 +447,45 @@ describe('morse trick', () => {
     expect((await run(text)).song?.lines[0].text).toBe(code);
   });
 
+  it.each([
+    'oye chispa escribe hola en morse',
+    'por favor escribes hola en morse',
+    'hola dime hola en morse',
+    'escribeme hola en morse',
+    'me escribes hola en morse',
+    'traduce hola en morse',
+    'traduces hola en morse',
+    'traduceme hola en morse',
+    'dices hola en morse',
+    'di hola en morse',
+    'pon hola en el morse',
+    'ponme hola en codigo morse',
+    'que se dice hola en morse',
+    'quiero saber como se escribe hola en morse',
+    'puedes decir hola en morse',
+    'puedes decirme hola en morse',
+    'puedes escribir hola en morse',
+    'puedes escribirme hola en morse',
+  ])('takes the word out of "%s"', async (text) => {
+    expect((await run(text)).song?.lines[0].text).toBe('···· ––– ·–·· ·–');
+  });
+
+  it('does not find a request inside a word that ends in en', async () => {
+    const { song, lines } = await run('escribe examen codigo morse');
+    expect(lines[0]).toContain('¿Cuál es la tuya?');
+    expect(song).toBeUndefined();
+  });
+
+  it.each(['desaprender', 'jugarreta'])('spells %s instead of teaching', async (word) => {
+    expect((await run(`escribe ${word} en morse`)).song?.lines[0].text).toBe(show(encode(word)));
+  });
+
+  it('keeps the whole request when it does not start with a lead-in', async () => {
+    expect((await run('pepe di hola en morse')).song?.lines[0].text).toBe(
+      show(encode('pepe di hola')),
+    );
+  });
+
   it('cuts long messages and says so', async () => {
     const { song, lines } = await run('escribe abcdefghijklmnopqrstuvwxyz en morse');
     expect(lines[0]).toContain('muy largo');
@@ -399,6 +506,24 @@ describe('morse trick', () => {
     const next = await followUp(`es ${word}`, stage);
     expect(said(calls)[0]).toContain('¡Has acertado, Ana!');
     expect(next).toEqual(expect.any(Function));
+  });
+
+  it('praises a right guess without names', async () => {
+    const { stage, calls } = fakeStage();
+    const lesson = await createMorse(mulberry32(5)).run(stage, 'enséñame morse');
+    const word = TEACH_WORDS.find(
+      (w) => show(encode(w)) === calls.find((c) => c.kind === 'play')?.song.lines[0].text,
+    ) as string;
+    const guess = fakeStage();
+    await lesson?.(word, guess.stage);
+    expect(said(guess.calls)[0]).toMatch(/^¡Correcto! /);
+  });
+
+  it('counts a missed guess as wrong, never as noise', async () => {
+    const { followUp } = await run('enséñame morse');
+    const first = fakeStage();
+    await followUp?.('mmm qué difícil', first.stage);
+    expect(said(first.calls)[0]).toContain('Pista');
   });
 
   it('gives the first letter, then the word', async () => {

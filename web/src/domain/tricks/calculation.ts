@@ -45,15 +45,14 @@ function canonical(text: string): string {
 }
 
 function numberAt(tokens: string[], start: number, end: number): number | null {
-  if (start < 0 || end > tokens.length || start >= end) return null;
   const run = tokens.slice(start, end);
   if (run.length === 1 && /^\d+$/.test(run[0])) return Number(run[0]);
-  if (run[0] === 'y' || run.some((token) => /\d/.test(token))) return null;
   return parseNumberWords(run);
 }
 
 /** The longest number that ends just before `end`. */
 function numberEndingAt(tokens: string[], end: number): number | null {
+  // Stryker disable next-line EqualityOperator: an empty run parses to null
   for (let start = Math.max(0, end - LONGEST_NUMBER_IN_WORDS); start < end; start++) {
     const value = numberAt(tokens, start, end);
     if (value !== null) return value;
@@ -63,6 +62,7 @@ function numberEndingAt(tokens: string[], end: number): number | null {
 
 /** The longest number that starts at `start`, with where it ends. */
 function numberStartingAt(tokens: string[], start: number): { value: number; end: number } | null {
+  // Stryker disable next-line EqualityOperator,MethodExpression: an empty run parses to null, and slice clamps an end past the tokens
   for (let end = Math.min(tokens.length, start + LONGEST_NUMBER_IN_WORDS); end > start; end--) {
     const value = numberAt(tokens, start, end);
     if (value !== null) return { value, end };
@@ -82,6 +82,7 @@ function givesResult(tokens: string[], from: number): boolean {
 /** The first "number operator number" in the message, unless the message already gives the result. */
 export function parseCalculation(text: string): Calculation | null {
   const tokens = canonical(text).split(' ');
+  // Stryker disable next-line EqualityOperator,ArithmeticOperator: an operator in the last position has no number after it, and past it there is no operator
   for (let i = 1; i < tokens.length - 1; i++) {
     const operator = OPERATORS[tokens[i]];
     if (!operator) continue;

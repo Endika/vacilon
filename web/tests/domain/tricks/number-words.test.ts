@@ -24,6 +24,12 @@ describe('number words', () => {
     ['cien tres'],
     ['treinta y'],
     ['treinta y treinta'],
+    ['treinta dos uno'],
+    ['treinta y dos tres'],
+    ['uno y dos'],
+    ['treinta y cero'],
+    ['treinta y diez'],
+    ['treinta y chispa'],
     ['veinte y tres y'],
     ['cuarenta cinco'],
     ['ciento cero'],
@@ -37,6 +43,7 @@ describe('number words', () => {
     expect(findNumber('creo que son ciento cuarenta y seis')).toBe(146);
     expect(findNumber('es 146 seguro')).toBe(146);
     expect(findNumber('son cincuenta y dos manzanas')).toBe(52);
+    expect(findNumber('hay cien gatos')).toBe(100);
   });
 
   it('prefers digits and returns null when there is no number', () => {

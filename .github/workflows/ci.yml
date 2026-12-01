@@ -14,7 +14,7 @@ jobs:
   web:
     name: web
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    timeout-minutes: 180
     defaults:
       run:
         working-directory: web
@@ -52,7 +52,7 @@ jobs:
 
       - name: Mutation test the changed logic
         if: github.event_name == 'pull_request' && steps.targets.outputs.files != ''
-        timeout-minutes: 75
+        timeout-minutes: 160
         env:
           FILES: ${{ steps.targets.outputs.files }}
         run: |

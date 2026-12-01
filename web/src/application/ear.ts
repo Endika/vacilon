@@ -105,17 +105,17 @@ export class Ear {
   private async load(): Promise<boolean> {
     const engine = this.deps.engine();
     this.handlers.onLoading({ done: false, fraction: 0 });
+    let loaded = false;
     try {
       await engine.load((fraction) => this.handlers.onLoading({ done: false, fraction }));
       this.engine = engine;
-      return true;
-      // Stryker disable BlockStatement: an undefined result is as falsy as false for ensureLoaded's caller
+      loaded = true;
     } catch {
-      return false;
-      // Stryker restore BlockStatement
+      // A failed load leaves loaded false; the caller reports it.
     } finally {
       this.loading = undefined;
       this.handlers.onLoading({ done: true });
     }
+    return loaded;
   }
 }

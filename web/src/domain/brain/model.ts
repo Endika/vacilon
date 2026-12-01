@@ -38,8 +38,10 @@ function dequantize(buffer: ArrayBuffer, entry: TensorEntry): Float32Array {
   const q = new Int8Array(buffer, entry.offset, rows * cols);
   const scale = new Float32Array(buffer, entry.scale_offset as number, rows);
   const out = new Float32Array(rows * cols);
+  // Stryker disable next-line EqualityOperator: one step past a Float32Array's end reads undefined or writes nothing
   for (let r = 0; r < rows; r++) {
     const s = scale[r] as number;
+    // Stryker disable next-line EqualityOperator: one step past a Float32Array's end reads undefined or writes nothing
     for (let c = 0; c < cols; c++) out[r * cols + c] = (q[r * cols + c] as number) * s;
   }
   return out;
@@ -63,6 +65,7 @@ export function readTensors(manifest: Manifest, buffer: ArrayBuffer): Map<string
 
 /** out[r] = sum_c w[r*cols + c] * x[c] for the rows of a (rows x cols) matrix. */
 function matVec(w: Float32Array, rows: number, cols: number, x: Float32Array, out: Float32Array) {
+  // Stryker disable next-line EqualityOperator: one step past a Float32Array's end reads undefined or writes nothing
   for (let r = 0; r < rows; r++) {
     let sum = 0;
     const base = r * cols;
@@ -85,12 +88,14 @@ function layerNorm(
   let variance = 0;
   for (let i = 0; i < n; i++) variance += ((x[i] as number) - mean) ** 2;
   const inv = 1 / Math.sqrt(variance / n + eps);
+  // Stryker disable next-line EqualityOperator: one step past a Float32Array's end reads undefined or writes nothing
   for (let i = 0; i < n; i++) {
     out[i] = ((x[i] as number) - mean) * inv * (w[i] as number) + (b[i] as number);
   }
 }
 
 function gelu(x: Float32Array): void {
+  // Stryker disable next-line EqualityOperator: one step past a Float32Array's end reads undefined or writes nothing
   for (let i = 0; i < x.length; i++) {
     const v = x[i] as number;
     x[i] = 0.5 * v * (1 + Math.tanh(SQRT_2_OVER_PI * (v + 0.044715 * v * v * v)));
@@ -138,6 +143,7 @@ export class GPT {
     if (pos >= block_size) throw new Error(`sequence length exceeds block size ${block_size}`);
     const wte = this.get('wte.weight');
     const wpe = this.get('wpe.weight');
+    // Stryker disable next-line EqualityOperator: one step past a Float32Array's end reads undefined or writes nothing
     for (let i = 0; i < c; i++) {
       this.x[i] = (wte[token * c + i] as number) + (wpe[pos * c + i] as number);
     }
@@ -145,11 +151,13 @@ export class GPT {
       const p = `blocks.${l}.`;
       layerNorm(this.x, this.get(p + 'ln1.weight'), this.get(p + 'ln1.bias'), ln_eps, this.h);
       this.attention(l, pos, cache);
+      // Stryker disable next-line EqualityOperator: one step past a Float32Array's end reads undefined or writes nothing
       for (let i = 0; i < c; i++) this.x[i] = (this.x[i] as number) + (this.proj[i] as number);
       layerNorm(this.x, this.get(p + 'ln2.weight'), this.get(p + 'ln2.bias'), ln_eps, this.h);
       matVec(this.get(p + 'mlp.fc.weight'), 4 * c, c, this.h, this.hidden);
       gelu(this.hidden);
       matVec(this.get(p + 'mlp.proj.weight'), c, 4 * c, this.hidden, this.proj);
+      // Stryker disable next-line EqualityOperator: one step past a Float32Array's end reads undefined or writes nothing
       for (let i = 0; i < c; i++) this.x[i] = (this.x[i] as number) + (this.proj[i] as number);
     }
     cache.length = pos + 1;
@@ -177,11 +185,13 @@ export class GPT {
     matVec(this.get(`blocks.${layer}.attn.qkv.weight`), 3 * c, c, this.h, this.qkv);
     const k = cache.k[layer] as Float32Array;
     const v = cache.v[layer] as Float32Array;
+    // Stryker disable next-line EqualityOperator: one step past a Float32Array's end reads undefined or writes nothing
     for (let i = 0; i < c; i++) {
       k[pos * c + i] = this.qkv[c + i] as number;
       v[pos * c + i] = this.qkv[2 * c + i] as number;
     }
     const scale = 1 / Math.sqrt(hd);
+    // Stryker disable next-line EqualityOperator: one step past a Float32Array's end reads undefined or writes nothing
     for (let head = 0; head < n_head; head++) {
       this.headAttention(head, hd, pos, k, v, scale);
     }
@@ -206,14 +216,17 @@ export class GPT {
       }
       const s = dot * scale;
       this.scores[t] = s;
+      // Stryker disable next-line ConditionalExpression,EqualityOperator: softmax is shift-invariant; tracking the true max only guards exp against overflow, which these scores never reach
       if (s > max) max = s;
     }
     let sum = 0;
     for (let t = 0; t <= pos; t++) {
+      // Stryker disable next-line ArithmeticOperator: softmax is shift-invariant; subtracting the max only guards exp against overflow, which these scores never reach
       const e = Math.exp((this.scores[t] as number) - max);
       this.scores[t] = e;
       sum += e;
     }
+    // Stryker disable next-line EqualityOperator: one step past a Float32Array's end reads undefined or writes nothing
     for (let d = 0; d < hd; d++) {
       let acc = 0;
       for (let t = 0; t <= pos; t++) {

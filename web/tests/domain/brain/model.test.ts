@@ -35,3 +35,10 @@ describe('forward pass parity with numpy', () => {
     ).toThrow();
   });
 });
+
+describe('weights', () => {
+  it('names the tensor it cannot find instead of reading garbage', () => {
+    const empty = new GPT(model.cfg, new Map());
+    expect(() => empty.feed([0], empty.newCache())).toThrow(/missing tensor/);
+  });
+});

@@ -109,9 +109,10 @@ export class Ear {
       await engine.load((fraction) => this.handlers.onLoading({ done: false, fraction }));
       this.engine = engine;
       return true;
-      // Stryker disable next-line BlockStatement: an undefined result is as falsy as false for ensureLoaded's caller
+      // Stryker disable BlockStatement: an undefined result is as falsy as false for ensureLoaded's caller
     } catch {
       return false;
+      // Stryker restore BlockStatement
     } finally {
       this.loading = undefined;
       this.handlers.onLoading({ done: true });

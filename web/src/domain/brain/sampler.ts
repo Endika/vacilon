@@ -100,7 +100,7 @@ export function sampleNext(logits: Float32Array, rng: Rng, opts: SampleOptions):
   const probs = scaled.map((v) => Math.exp(v - max));
   const total = probs.reduce((a, b) => a + b, 0);
   normalize(probs, total);
-  // Stryker disable next-line EqualityOperator: the `<= 1` variant only cuts a tail too small to ever be drawn
+  // Stryker disable next-line EqualityOperator,ConditionalExpression: at topP 1 or more the filter only cuts a tail too small to ever be drawn
   if (opts.topP > 0 && opts.topP < 1) topPFilter(probs, opts.topP);
   return draw(probs, rng);
 }

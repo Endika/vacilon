@@ -43,28 +43,32 @@ function nameQuestion(question: string): Question | null {
       question,
     );
   if (!match) return null;
-  const about = (match[1] ?? match[2] ?? '').trim();
+  const about = ((match[1] ?? match[2]) as string).trim();
   return { kind: 'name', about: /^(tu|tus|su|sus)\s/i.test(about) ? about : '' };
 }
 
 function favouriteQuestion(question: string): Question | null {
+  // Stryker disable next-line Regex: lazy or greedy, only one split of the words fits before "favorito"
   const match = /cu[aá]l es tu ((?:\p{L}+ ?){1,2}?) (favorit[oa])$/iu.exec(question);
   return match
     ? { kind: 'favourite', about: match[1].trim(), favourite: match[2].toLowerCase() }
     : null;
 }
 
-function optionOf(word: string | undefined): Option | null {
-  const said = word?.replace(/[^\p{L}\p{N}]/gu, '') ?? '';
+function optionOf(word: string): Option | null {
+  const said = word.replace(/[^\p{L}\p{N}]/gu, '');
   return said ? { key: normalizeForFilter(said), said: said.toLowerCase() } : null;
 }
+
+const lastOf = (words: string[]): string => words.at(-1) as string;
 
 function choiceQuestion(question: string): Question | null {
   const sides = question.split(/\s+o\s+/i);
   if (sides.length !== 2) return null;
-  const rightWords = sides[1].trim().split(/\s+/);
-  const left = optionOf(sides[0].trim().split(/\s+/).at(-1));
-  const right = optionOf(rightWords.at(-1));
+  const rightWords = sides[1].split(/\s+/);
+  // Stryker disable next-line Regex: the whitespace before "o" went with the split, so the last word is never empty
+  const left = optionOf(lastOf(sides[0].split(/\s+/)));
+  const right = optionOf(lastOf(rightWords));
   if (!left || !right || left.key === right.key || rightWords.length > MAX_OPTION_WORDS)
     return null;
   return { kind: 'choice', options: [left, right] };
@@ -82,6 +86,7 @@ const MOOD_QUESTION = new RegExp(
   `^(?:y )?(?:tu )?(?:que tal(?: estas| te encuentras| te sientes| te va| te ha ido)?|como (?:estas|te encuentras|te sientes|te ha ido|te va|andas))${MOOD_TAIL}$`,
 );
 
+// Stryker disable next-line Regex: the text is trimmed, so a space after the interrogative always has a word behind it
 const OPEN_QUESTION =
   /^(?:y )?(?:tu )?(?:(?:con|a|de|en|por|para|sobre|hacia|desde|hasta) )?(?:que|cual|cuales|donde|adonde|quien|quienes|cuando|como) \w/;
 const PROPOSAL = /\b(si|vamos|jugamos|quieres que|quieres jugar)\b/;

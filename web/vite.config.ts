@@ -73,5 +73,5 @@ export default defineConfig(({ mode }) => ({
     }),
     ...(mode === 'lan' ? [basicSsl()] : []),
   ],
-  test: { environment: 'node', include: ['test/**/*.test.ts'] },
+  test: { environment: 'node', include: ['tests/**/*.test.ts'] },
 }));

@@ -3,6 +3,6 @@ coverage
 node_modules
 public/memory.json
 public
-test/fixtures
+tests/fixtures
 package-lock.json
 src/vendor

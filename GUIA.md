@@ -129,7 +129,7 @@ si es una robot, quién la hizo). Si es así, contesta con una frase fija que si
 papá o un adulto. Están en `web/src/domain/conversation/guardrails.json`: cada tema tiene sus patrones (sobre el
 texto en minúsculas, sin tildes, con la ñ como `ny`) y 2-3 respuestas; gana el primer tema que
 coincide. Si tocas un patrón, añade la frase que debe saltar (o la que no) a
-`web/test/fixtures/guardrails.json` y pasa `make test`. No hace falta reentrenar.
+`web/tests/fixtures/guardrails.json` y pasa `make test`. No hace falta reentrenar.
 
 ## Trucos
 

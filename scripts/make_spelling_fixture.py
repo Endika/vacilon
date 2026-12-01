@@ -1,11 +1,11 @@
-"""Regenerate web/test/fixtures/spelling.json from the Python domain (the source of truth)."""
+"""Regenerate web/tests/fixtures/spelling.json from the Python domain (the source of truth)."""
 
 import json
 from pathlib import Path
 
 from vacilon.domain.spelling import respell, standard_vocabulary
 
-OUT = Path(__file__).resolve().parents[1] / "web" / "test" / "fixtures" / "spelling.json"
+OUT = Path(__file__).resolve().parents[1] / "web" / "tests" / "fixtures" / "spelling.json"
 VOCABULARY = ["mucho", "tengo", "hola", "quiero", "aburro", "perro", "pero", "chispa", "noches"]
 ALIASES = {"tng": "tengo", "q": "que"}
 WORDS = [

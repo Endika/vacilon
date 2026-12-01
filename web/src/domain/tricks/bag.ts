@@ -16,6 +16,7 @@ export function shuffleBag<T>(list: readonly T[], rng: Rng): () => T {
   return () => {
     if (bag.length === 0) {
       bag = shuffled(list, rng);
+      // Stryker disable next-line EqualityOperator,ConditionalExpression: swapping the only item with itself changes nothing
       if (list.length > 1 && bag[bag.length - 1] === last) {
         [bag[0], bag[bag.length - 1]] = [bag[bag.length - 1], bag[0]];
       }

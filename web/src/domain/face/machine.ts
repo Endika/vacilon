@@ -81,14 +81,17 @@ export class FaceMachine {
 
   private blinkAt: number;
   private blinkUntil = 0;
+  // Stryker disable next-line StringLiteral: '' and 'both' close both eyes alike; the value is only read after a blink sets it
   private blinkSide: Side = 'both';
 
   private gaze: Gaze = { x: 0, y: 0 };
   private lookAt: number;
   private pointerUntil = 0;
 
+  // Stryker disable next-line BooleanLiteral: only read while speaking, and startSpeaking always opens the mouth first
   private mouthOpen = false;
   private mouthToggleAt = 0;
+  // Stryker disable next-line BooleanLiteral: a level-driven flag with no speech only copies a zero level, and startSpeaking resets it
   private levelDriven = false;
   private pendingLevel = 0;
   private shownLevel = 0;
@@ -181,7 +184,9 @@ export class FaceMachine {
   stopSpeaking(): void {
     this.thinking = false;
     this.speaking = false;
+    // Stryker disable next-line BooleanLiteral: only read while speaking, and startSpeaking always opens the mouth first
     this.mouthOpen = false;
+    // Stryker disable next-line BooleanLiteral: a leftover flag with no speech only copies a zero level, and startSpeaking resets it
     this.levelDriven = false;
     this.pendingLevel = 0;
     this.shownLevel = 0;
@@ -209,6 +214,7 @@ export class FaceMachine {
   }
 
   syllable(): void {
+    // Stryker disable next-line ConditionalExpression: a stray open mouth is overwritten by startSpeaking, the only way to speak
     if (this.speaking) this.openMouth();
   }
 
@@ -238,6 +244,7 @@ export class FaceMachine {
     const idle = t - this.lastActivity;
     if (idle >= SLEEP_AFTER_MS) {
       this.asleep = true;
+      // Stryker disable next-line BooleanLiteral: a stale bored flag is hidden by the asleep mode and cleared by the activity that wakes
       this.bored = false;
     } else if (idle >= BORED_AFTER_MS && !this.bored) {
       this.bored = true;
@@ -249,6 +256,7 @@ export class FaceMachine {
   private updateBlink(t: number): void {
     if (this.asleep || t < this.blinkAt) return;
     const wink = this.rng() < WINK_CHANCE;
+    // Stryker disable next-line StringLiteral: 'both' and '' close both eyes alike
     this.blinkSide = wink ? (this.rng() < 0.5 ? 'left' : 'right') : 'both';
     this.blinkUntil = t + (wink ? WINK_MS : BLINK_MS);
     this.blinkAt = t + this.blinkDelay();

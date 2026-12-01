@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { mulberry32 } from '../../../src/domain/random';
-import { FaceMachine, mouthForLevel } from '../../../src/domain/face/machine';
+import {
+  FaceMachine,
+  MOUTH_OPEN_LEVEL,
+  MOUTH_SMALL_LEVEL,
+  mouthForLevel,
+} from '../../../src/domain/face/machine';
 import { mouthLevel } from '../../../src/infrastructure/piper/mouth';
 
 const sine = (amplitude: number, n = 512): Float32Array =>
@@ -31,6 +36,8 @@ describe('mouthForLevel', () => {
     expect(mouthForLevel(0)).toBe('smile');
     expect(mouthForLevel(0.2)).toBe('small');
     expect(mouthForLevel(0.8)).toBe('open');
+    expect(mouthForLevel(MOUTH_SMALL_LEVEL)).toBe('small');
+    expect(mouthForLevel(MOUTH_OPEN_LEVEL)).toBe('open');
   });
 });
 

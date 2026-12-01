@@ -4,6 +4,8 @@ import {
   BLINK_MS,
   BORED_AFTER_MS,
   FaceMachine,
+  MOUTH_MS,
+  SLEEPING_VIEW,
   SLEEP_AFTER_MS,
   TICKLE_MS,
   WINK_MS,
@@ -375,5 +377,164 @@ describe('listening', () => {
     expect(machine.view().mode).toBe('listening');
     machine.touch(true);
     expect(machine.view().mode).toBe('tickled');
+  });
+});
+
+describe('exact timings', () => {
+  const T0 = 1_000;
+
+  function rig(...seed: number[]) {
+    let t = T0;
+    // the first draw feeds the bored phrase cycle
+    const queue = [0, ...seed];
+    let rest = 0.75;
+    const said: SayKind[] = [];
+    const machine = new FaceMachine({
+      now: () => t,
+      rng: () => queue.shift() ?? rest,
+      onSay: (kind) => said.push(kind),
+    });
+    const view = (ms: number) => {
+      t = T0 + ms;
+      return machine.view();
+    };
+    const at = (ms: number) => {
+      t = T0 + ms;
+      machine.tick();
+    };
+    return { machine, said, queue, view, at, setRest: (value: number) => (rest = value) };
+  }
+
+  it('has a fixed sleeping view', () => {
+    expect(SLEEPING_VIEW).toEqual({
+      mode: 'asleep',
+      eyeLeft: 'closed',
+      eyeRight: 'closed',
+      mouth: 'smile',
+      gaze: { x: 0, y: 0 },
+      cheeks: false,
+      jumpId: 0,
+    });
+  });
+
+  it('blinks and looks around exactly when their delays run out', () => {
+    const { at, view, setRest } = rig(0, 0.99);
+    at(0);
+    expect(view(0)).toMatchObject({ eyeLeft: 'open', gaze: { x: 0, y: 0 } });
+    at(1_999);
+    expect(view(1_999).eyeLeft).toBe('open');
+    at(2_000);
+    expect(view(2_000)).toMatchObject({ eyeLeft: 'closed', eyeRight: 'closed' });
+    expect(view(2_000 + BLINK_MS - 1).eyeLeft).toBe('closed');
+    expect(view(2_000 + BLINK_MS).eyeLeft).toBe('open');
+    at(3_476);
+    expect(view(3_476).gaze).toEqual({ x: 0, y: 0 });
+    at(3_477);
+    expect(view(3_477).gaze.x).toBeCloseTo(0.5);
+    expect(view(3_477).gaze.y).toBeCloseTo(0.2);
+    setRest(0.25);
+    at(3_478);
+    expect(view(3_478).gaze.x).toBeCloseTo(0.5);
+  });
+
+  it.each([
+    [[0.2], ['closed', 'closed']],
+    [[0.12], ['closed', 'closed']],
+    [
+      [0.05, 0.3],
+      ['closed', 'open'],
+    ],
+    [
+      [0.05, 0.5],
+      ['open', 'closed'],
+    ],
+    [
+      [0.05, 0.7],
+      ['open', 'closed'],
+    ],
+  ])('blinks with rng %j as %j', (seed, eyes) => {
+    const { queue, at, view } = rig(0, 0.99);
+    queue.push(...seed);
+    at(2_000);
+    const shown = view(2_000);
+    expect([shown.eyeLeft, shown.eyeRight]).toEqual(eyes);
+  });
+
+  it('gets bored, yawns and falls asleep exactly on the thresholds', () => {
+    const { said, at, view } = rig();
+    at(BORED_AFTER_MS - 1);
+    expect(view(BORED_AFTER_MS - 1).mode).toBe('idle');
+    expect(said).toEqual([]);
+    at(BORED_AFTER_MS);
+    expect(view(BORED_AFTER_MS)).toMatchObject({ mode: 'bored', mouth: 'yawn' });
+    expect(said).toEqual(['bored']);
+    expect(view(BORED_AFTER_MS + 2_599).mouth).toBe('yawn');
+    expect(view(BORED_AFTER_MS + 2_600).mouth).toBe('flat');
+    at(SLEEP_AFTER_MS - 1);
+    expect(view(SLEEP_AFTER_MS - 1).mode).toBe('bored');
+    at(SLEEP_AFTER_MS);
+    expect(view(SLEEP_AFTER_MS).mode).toBe('asleep');
+  });
+
+  it('stays asleep, silently, when a busy state ends while sleeping', () => {
+    const { machine, said, at, view } = rig();
+    at(SLEEP_AFTER_MS);
+    machine.stopListening();
+    at(SLEEP_AFTER_MS + BORED_AFTER_MS);
+    expect(view(SLEEP_AFTER_MS + BORED_AFTER_MS).mode).toBe('asleep');
+    expect(said).toEqual([]);
+  });
+
+  it('jumps once when waking up', () => {
+    const { machine, at, view } = rig();
+    at(SLEEP_AFTER_MS);
+    machine.touch(false);
+    expect(view(SLEEP_AFTER_MS).jumpId).toBe(1);
+  });
+
+  it('stops being tickled exactly after TICKLE_MS', () => {
+    const { machine, view } = rig();
+    machine.touch(true);
+    expect(view(TICKLE_MS - 1).mode).toBe('tickled');
+    expect(view(TICKLE_MS).mode).toBe('idle');
+  });
+
+  it('looks up and keeps a fraction of the pointer x while thinking', () => {
+    const { machine, view } = rig();
+    machine.pointer(0.5, 0.3);
+    machine.startThinking();
+    expect(view(0).gaze).toEqual({ x: 0.2, y: -1 });
+  });
+
+  it('opens the mouth when speech starts and toggles it every MOUTH_MS', () => {
+    const { machine, at, view } = rig();
+    machine.startSpeaking();
+    expect(view(0).mouth).toBe('open');
+    at(1);
+    expect(view(1).mouth).toBe('open');
+    at(MOUTH_MS - 1);
+    expect(view(MOUTH_MS - 1).mouth).toBe('open');
+    at(MOUTH_MS);
+    expect(view(MOUTH_MS).mouth).toBe('smile');
+  });
+
+  it.each([
+    ['before speaking', (machine: FaceMachine) => machine.setMouthLevel(0.9)],
+    [
+      'while thinking',
+      (machine: FaceMachine) => {
+        machine.startSpeaking();
+        machine.startThinking();
+        machine.setMouthLevel(0.9);
+      },
+    ],
+  ])('ignores audio levels %s', (_, prelude) => {
+    const { machine, at, view } = rig();
+    prelude(machine);
+    machine.startSpeaking();
+    at(1);
+    machine.setMouthLevel(0);
+    at(2);
+    expect(view(2).mouth).toBe('smile');
   });
 });

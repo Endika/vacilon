@@ -1,3 +1,4 @@
+// Stryker disable StringLiteral,ArrayDeclaration: data
 export const TICKLE_PHRASES = [
   '¡Jiji, cosquillas!',
   '¡Bip! Eso hace cosquillas en la cáscara.',
@@ -24,3 +25,4 @@ export const WAKE_PHRASES = [
   '¡Bip! ¡Qué susto! Soñaba que era una tortilla.',
   '¡Hola! Estaba soñando con pilas de colores.',
 ];
+// Stryker restore StringLiteral,ArrayDeclaration

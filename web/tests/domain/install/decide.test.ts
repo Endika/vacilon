@@ -48,6 +48,9 @@ describe('detectIOS', () => {
       detectIOS({ userAgent: 'Mozilla/5.0 (Macintosh)', platform: 'MacIntel', maxTouchPoints: 0 }),
     ).toBe(false);
     expect(
+      detectIOS({ userAgent: 'Mozilla/5.0 (Macintosh)', platform: 'MacIntel', maxTouchPoints: 1 }),
+    ).toBe(false);
+    expect(
       detectIOS({
         userAgent: 'Mozilla/5.0 (Linux; Android 14)',
         platform: 'Linux armv8l',

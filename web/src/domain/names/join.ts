@@ -13,6 +13,7 @@ function wordFor(conjunction: Conjunction, next: string): string {
 
 /** "A", "A y B", "A, B y C"; Spanish swaps the conjunction before a name that starts with its own sound. */
 export function joinNames(names: readonly string[], conjunction: Conjunction): string {
+  // Stryker disable next-line StringLiteral: joining one name with any separator gives the name
   if (names.length <= 1) return names.join('');
   const head = names.slice(0, -1).join(', ');
   const last = names[names.length - 1];

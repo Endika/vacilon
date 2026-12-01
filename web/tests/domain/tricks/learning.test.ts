@@ -186,6 +186,14 @@ describe('math problem', () => {
     expect(next).toEqual(expect.any(Function));
   });
 
+  it('praises without names by default', async () => {
+    const trick = createMathProblem(mulberry32(1), undefined, () => problemOf(146));
+    const { stage } = fakeStage();
+    const followUp = (await trick.run(stage, 'hazme un problema')) as FollowUp;
+    const { lines } = await reply(followUp, '146');
+    expect(lines[0]).toMatch(/^¡Correcto! /);
+  });
+
   it('praises by name when it knows them', async () => {
     const { trick } = setup(['Ana', 'Leo']);
     const { followUp } = await start(trick);
@@ -258,7 +266,11 @@ describe('math problem', () => {
     }
     expect(requested).toEqual([1, 1, 2, 2, 3]);
     expect(tails[1]).toContain('¿Otro más difícil?');
-    expect(tails[1]).toContain('¡Ya van 2 seguidos!');
+    expect(tails[1]).toContain('¡Ya van 2 seguidos! ¿Otro más difícil?');
+    expect(tails[0]).not.toContain('¿Otro más difícil?');
+    expect(tails[0]).not.toContain('  ');
+    expect(tails[2]).toContain('¡Ya van 3 seguidos!');
+    expect(tails[2]).not.toContain('¿Otro más difícil?');
     expect(tails[0]).not.toContain('seguidos');
     expect(tails[3]).toContain('¿Otro más difícil?');
     const gaveUp = await reply(followUp, 'me rindo');

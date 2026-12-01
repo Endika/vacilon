@@ -106,6 +106,12 @@ describe('translating words', () => {
     expect(WORD_UNKNOWN).toContain(await ask(text));
   });
 
+  it('reads the language named in a meaning question', async () => {
+    expect(await ask('¿qué significa dog en inglés?')).toMatch(
+      /^«Dog» en inglés significa «perro»\./,
+    );
+  });
+
   it('adds nothing after a word that needs no note', () => {
     for (const word of WORDS) {
       if (!word.euNote) expect(sayWord(word, 'eu', SAY_WORD[0])).not.toMatch(/ $/);

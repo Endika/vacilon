@@ -19,6 +19,14 @@ const blocked = {
 };
 
 describe('LocalNameStore', () => {
+  it('keeps the kids saved names under the same key and format', () => {
+    expect(NAMES_KEY).toBe('vacilon.names');
+    const storage = memoryStorage('["Mérida","Irune"]');
+    expect(new LocalNameStore(storage).load()).toEqual(['Mérida', 'Irune']);
+    new LocalNameStore(storage).save(['Irune']);
+    expect(storage.getItem('vacilon.names')).toBe('["Irune"]');
+  });
+
   it('round-trips the names', () => {
     const store = new LocalNameStore(memoryStorage());
     store.save(['Mérida', 'Irune']);
@@ -28,9 +36,9 @@ describe('LocalNameStore', () => {
   it.each(['not json', '{"a":1}', '"x"', '[1,"Irune",null]'])(
     'tolerates corrupt data %s',
     (raw) => {
-      const names = new LocalNameStore(memoryStorage(raw)).load();
-      expect(names.every((n) => typeof n === 'string')).toBe(true);
-      expect(names.length).toBeLessThanOrEqual(1);
+      expect(new LocalNameStore(memoryStorage(raw)).load()).toEqual(
+        raw === '[1,"Irune",null]' ? ['Irune'] : [],
+      );
     },
   );
 

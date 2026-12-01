@@ -1,4 +1,5 @@
 import type { NameStore } from '../../application/ports';
+import { readItem, writeItem } from '../voice/storage';
 
 export const NAMES_KEY = 'vacilon.names';
 
@@ -9,7 +10,7 @@ export class LocalNameStore implements NameStore {
 
   load(): string[] {
     try {
-      const parsed: unknown = JSON.parse(this.storage?.getItem(NAMES_KEY) ?? '[]');
+      const parsed: unknown = JSON.parse(readItem(this.storage, NAMES_KEY) ?? '[]');
       return Array.isArray(parsed) ? parsed.filter((n): n is string => typeof n === 'string') : [];
     } catch {
       return [];
@@ -17,10 +18,6 @@ export class LocalNameStore implements NameStore {
   }
 
   save(names: readonly string[]): void {
-    try {
-      this.storage?.setItem(NAMES_KEY, JSON.stringify(names));
-    } catch {
-      // storage may be blocked; the names just won't persist
-    }
+    writeItem(this.storage, NAMES_KEY, JSON.stringify(names));
   }
 }

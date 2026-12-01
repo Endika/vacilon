@@ -81,4 +81,88 @@ describe('splitSentences', () => {
     expect(splitSentences('   ')).toEqual([]);
     expect(splitSentences('')).toEqual([]);
   });
+
+  const NEVER_END = [
+    'sr',
+    'sra',
+    'srta',
+    'dr',
+    'dra',
+    'd',
+    'dña',
+    'ud',
+    'uds',
+    'vd',
+    'vds',
+    'prof',
+  ];
+  const NEVER_END_2 = [
+    'lic',
+    'ing',
+    'arq',
+    'sto',
+    'sta',
+    'av',
+    'avda',
+    'núm',
+    'pág',
+    'págs',
+    'tel',
+  ];
+  it.each([...NEVER_END, ...NEVER_END_2, 'aprox', 'ee'])(
+    'never ends a sentence at "%s."',
+    (abbr) => {
+      const text = `Hola ${abbr}. Pérez vino.`;
+      expect(splitSentences(text)).toEqual([text]);
+    },
+  );
+
+  it.each(['etc', 'ej', 'p', 'uu', 'cía', 'máx', 'mín'])(
+    'ends at "%s." unless lowercase or digit follows',
+    (abbr) => {
+      expect(splitSentences(`Mira ${abbr}. luego va.`)).toEqual([`Mira ${abbr}. luego va.`]);
+      expect(splitSentences(`Mira ${abbr}. 5 más.`)).toEqual([`Mira ${abbr}. 5 más.`]);
+      expect(splitSentences(`Mira ${abbr}. Luego 5.`)).toEqual([`Mira ${abbr}.`, 'Luego 5.']);
+      expect(splitSentences(`Mira ${abbr}.luego`)).toEqual([`Mira ${abbr}.luego`]);
+    },
+  );
+
+  it.each([
+    ['A. Pérez vino', ['A. Pérez vino']],
+    ['Vino A. Pérez', ['Vino A. Pérez']],
+    ['Vino (A. Pérez)', ['Vino (A. Pérez)']],
+    ['Vino «A. Pérez»', ['Vino «A. Pérez»']],
+    ['Vino xA. Pérez', ['Vino xA.', 'Pérez']],
+    ['Vino a. Pérez', ['Vino a.', 'Pérez']],
+    ['Hola Ab. Pérez', ['Hola Ab.', 'Pérez']],
+    ['No. Sí', ['No.', 'Sí']],
+    ['1. 2. 3', ['1.', '2.', '3']],
+    ['Dime Sr... Pérez dijo', ['Dime Sr...', 'Pérez dijo']],
+    ['Dime Dr… Pérez dijo', ['Dime Dr…', 'Pérez dijo']],
+    ['¿Era el Dr? Pérez dijo', ['¿Era el Dr?', 'Pérez dijo']],
+    ['Hola...mundo. Vale', ['Hola...mundo.', 'Vale']],
+    ['Hola.\nQué tal', ['Hola.', 'Qué tal']],
+    ['Dijo "hola." Luego', ['Dijo "hola."', 'Luego']],
+    ['Fin.', ['Fin.']],
+    ['¿Qué?¿Cómo?', ['¿Qué?¿Cómo?']],
+    ['Hola 😀. Adiós 😀! Vale', ['Hola 😀.', 'Adiós 😀!', 'Vale']],
+    ['Mira etc.5', ['Mira etc.5']],
+  ])('splits %j into %j', (text, expected) => {
+    expect(splitSentences(text)).toEqual(expected);
+  });
+
+  const a = (n: number) => 'a'.repeat(n);
+  it.each([
+    [a(90), [a(90)]],
+    [a(91), [a(91)]],
+    [`${a(50)}, ${a(38)}`, [`${a(50)}, ${a(38)}`]],
+    [`${a(50)}, ${a(39)}`, [`${a(50)},`, a(39)]],
+    [`${a(4)}, ${a(40)}, ${a(40)}`, [`${a(4)}, ${a(40)}, ${a(40)}`]],
+    [`${a(29)}, ${a(28)}, ${a(40)}`, [`${a(29)}, ${a(28)},`, a(40)]],
+    [`${a(29)}, ${a(29)}, ${a(40)}`, [`${a(29)},`, `${a(29)},`, a(40)]],
+    [`${a(30)},   ${a(30)}, ${a(40)}`, [`${a(30)},`, `${a(30)},`, a(40)]],
+    [`${a(59)}, ${a(10)}, ${a(40)}`, [`${a(59)},`, `${a(10)}, ${a(40)}`]],
+  ])('chunks a long sentence of %j at commas', (text, expected) => {
+    expect(splitSentences(text)).toEqual(expected);
+  });
 });

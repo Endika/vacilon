@@ -34,6 +34,20 @@ describe('readWithProgress', () => {
   });
 });
 
+describe('readWithProgress without a stream', () => {
+  it('falls back to the plain body and reports nothing', async () => {
+    const response = {
+      headers: new Headers(),
+      body: null,
+      arrayBuffer: () => Promise.resolve(new ArrayBuffer(3)),
+    };
+    const seen: number[] = [];
+    const buffer = await readWithProgress(response as unknown as Response, (l) => seen.push(l));
+    expect(buffer.byteLength).toBe(3);
+    expect(seen).toEqual([]);
+  });
+});
+
 describe('progressRatio', () => {
   it('maps bytes to a 0..1 ratio, capped', () => {
     expect(progressRatio(50, 200)).toBe(0.25);

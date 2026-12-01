@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.10](https://github.com/Endika/vacilon/compare/v0.1.9...v0.1.10) (2026-12-01)
+
+
+### Bug Fixes
+
+* **deps:** bump cross-spawn to 7.1 ([1ed1a20](https://github.com/Endika/vacilon/commit/1ed1a207d74b36ee985867ce9a5f56e7cefd4ee2))
+
 ## [0.1.9](https://github.com/Endika/vacilon/compare/v0.1.8...v0.1.9) (2026-11-28)
 
 

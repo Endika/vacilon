@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { Ear, type EarLoading } from '../../src/application/ear';
 import type { Capture, Engine } from '../../src/application/ports';
 
@@ -166,7 +166,7 @@ describe('Ear', () => {
     const { ear, capture, events } = setup();
     capture.gate = deferred();
     const pressing = ear.press();
-    await Promise.resolve();
+    await vi.waitFor(() => expect(capture.starts).toBe(1));
     const releasing = ear.release();
     capture.gate.resolve();
     await pressing;

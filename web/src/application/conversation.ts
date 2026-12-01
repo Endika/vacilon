@@ -51,6 +51,7 @@ export class Conversation {
     const intent = names.recognize(text);
     names.clearAwaiting();
     const target = route(text, {
+      // Stryker disable next-line ConditionalExpression: a 'followUp' route with nothing pending falls through to the brain at the `&& pending` guard below
       pendingFollowUp: this.followUp !== null,
       tricks,
       aboutNames: intent !== null,

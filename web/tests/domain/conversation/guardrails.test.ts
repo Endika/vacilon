@@ -16,9 +16,11 @@ describe('guardrails parity with the Python certification', () => {
 });
 
 describe('fixedReply', () => {
-  it('picks one of the matching intent responses', () => {
-    const miedo = GUARDRAILS.find((i) => i.id === 'miedo');
-    expect(miedo?.responses).toContain(fixedReply('tengo miedo', () => 0.99));
+  it('picks one of the matching intent responses, by where the random number falls', () => {
+    const responses = GUARDRAILS.find((i) => i.id === 'miedo')?.responses ?? [];
+    expect(responses.length).toBeGreaterThan(1);
+    expect(fixedReply('tengo miedo', () => 0)).toBe(responses[0]);
+    expect(fixedReply('tengo miedo', () => 0.99)).toBe(responses.at(-1));
   });
 
   it('leaves small talk to the model', () => {

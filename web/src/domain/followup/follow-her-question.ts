@@ -58,6 +58,7 @@ export function createQuestionFollowing(rng: Rng): (reply: string) => FollowUp |
   function react(question: Question, answer: Answer): string {
     switch (answer.kind) {
       case 'sum': {
+        // Stryker disable next-line ConditionalExpression,StringLiteral: readAnswer only answers a sum to a sum question
         if (question.kind !== 'sum') return '';
         const { left, operator, right } = question.calculation;
         const values = {
@@ -73,12 +74,14 @@ export function createQuestionFollowing(rng: Rng): (reply: string) => FollowUp |
       case 'animal':
         return fill(animal(), { animal: answer.withArticle });
       case 'name': {
+        // Stryker disable next-line ConditionalExpression,EqualityOperator,StringLiteral: readAnswer only answers a name to a name question
         const about = question.kind === 'name' ? question.about : '';
         return about
           ? fill(nameAbout(), { name: answer.name, about })
           : fill(name(), { name: answer.name });
       }
       case 'favourite':
+        // Stryker disable next-line ConditionalExpression,EqualityOperator,StringLiteral: readAnswer only answers a favourite to a favourite question
         return question.kind === 'favourite'
           ? fill(favourite(), {
               value: answer.value,

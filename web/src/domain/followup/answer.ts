@@ -25,6 +25,7 @@ export type Mood = 'good' | 'soso' | 'bad' | 'tired';
 
 const MAX_FREE_WORDS = 4;
 const MAX_FREE_LENGTH = 30;
+// Stryker disable StringLiteral: copy
 const FILLERS = new Set([
   'el',
   'la',
@@ -52,13 +53,15 @@ const FILLERS = new Set([
   'llamo',
   'llamamos',
 ]);
+// Stryker restore StringLiteral
 
 /** In "7 menos 4 son 3" the answer is what comes after "son". */
 function resultPart(normalized: string): string {
+  // Stryker disable next-line Regex: `.` already runs to the end of the normalized text
   return /\b(?:son|es|da|dan|igual)\b(.*)$/.exec(normalized)?.[1] ?? normalized;
 }
 
-const words = (normalized: string): string[] => normalized.split(' ').filter(Boolean);
+const words = (normalized: string): string[] => normalized.split(' ');
 
 function readColor(normalized: string): Answer | null {
   const said = new Set(words(normalized));
@@ -72,13 +75,14 @@ function readAnimal(normalized: string): Answer | null {
   return found.length === 1 ? { kind: 'animal', withArticle: found[0].withArticle } : null;
 }
 
+/** The words as typed, without punctuation. */
+function typedWords(text: string): string[] {
+  return text.replace(/[¡!¿?.,;:"«»]/g, ' ').match(/\S+/g) ?? [];
+}
+
 /** The words of the answer after leading fillers ("pues se llama", "la de"), as typed. */
 function core(text: string): string[] {
-  const typed = text
-    .replace(/[¡!¿?.,;:"«»]/g, ' ')
-    .trim()
-    .split(/\s+/)
-    .filter(Boolean);
+  const typed = typedWords(text);
   let start = 0;
   while (start < typed.length && FILLERS.has(normalizeForFilter(typed[start]))) start++;
   return typed.slice(start);
@@ -86,7 +90,7 @@ function core(text: string): string[] {
 
 function readName(text: string): Answer | null {
   const rest = core(text);
-  if (rest.length === 0 || rest.length > 2) return null;
+  if (rest.length > 2) return null;
   const name = rest.join(' ');
   if (!isSafe(name) || rest.some((w) => COMMON_WORDS.has(normalizeForFilter(w)))) return null;
   if (!/^\p{L}[\p{L}' -]*$/u.test(name)) return null;
@@ -96,8 +100,7 @@ function readName(text: string): Answer | null {
 function readFree(text: string): Answer | null {
   const rest = core(text);
   const value = rest.join(' ');
-  if (rest.length === 0 || rest.length > MAX_FREE_WORDS || value.length > MAX_FREE_LENGTH)
-    return null;
+  if (rest.length > MAX_FREE_WORDS || value.length > MAX_FREE_LENGTH) return null;
   if (!isSafe(value) || !/\p{L}/u.test(value)) return null;
   return { kind: 'favourite', value: value.toLowerCase() };
 }
@@ -118,7 +121,7 @@ const MOODS: [Mood, RegExp][] = [
   ['soso', /\b(?:regular|normal|normalito|asi asi|mas o menos|regulero)\b/],
   [
     'good',
-    /\b(?:bien|bienn+|genial|super|feliz|contenta|contento|guay|fenomenal|estupendo|estupenda|alegre|chachi|fenomenal|de maravilla|muy bien)\b/,
+    /\b(?:bien|bienn+|genial|super|feliz|contenta|contento|guay|fenomenal|estupendo|estupenda|alegre|chachi|de maravilla)\b/,
   ],
 ];
 
@@ -135,14 +138,9 @@ const DONT_KNOW = /^(?:pues |eh )?(?:no (?:lo )?se|ni idea|no me acuerdo|yo que 
 
 function readOpen(text: string, normalized: string): Answer | null {
   if (DONT_KNOW.test(normalized)) return { kind: 'dontknow' };
-  const typed = text
-    .replace(/[¡!¿?.,;:"«»]/g, ' ')
-    .trim()
-    .split(/\s+/)
-    .filter(Boolean);
+  const typed = typedWords(text);
   const said = typed.join(' ');
-  if (typed.length === 0 || typed.length > MAX_OPEN_WORDS || said.length > MAX_OPEN_LENGTH)
-    return null;
+  if (typed.length > MAX_OPEN_WORDS || said.length > MAX_OPEN_LENGTH) return null;
   if (!isSafe(said) || !/\p{L}/u.test(said)) return null;
   return { kind: 'open', echo: toSecondPerson(typed) };
 }

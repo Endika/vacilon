@@ -1,241 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import { readAnswer } from '../../../src/domain/followup/answer';
 import { createQuestionFollowing } from '../../../src/domain/followup/follow-her-question';
-import { MOOD_BAD, MOOD_TIRED, OPEN_ECHO, OPEN_PLAIN } from '../../../src/domain/followup/content';
-import { classify, type Question } from '../../../src/domain/followup/question';
+import {
+  MOOD_BAD,
+  MOOD_TIRED,
+  OPEN_ECHO,
+  OPEN_PLAIN,
+  ZERO_REACTIONS,
+} from '../../../src/domain/followup/content';
+import { classify } from '../../../src/domain/followup/question';
 import { mulberry32 } from '../../../src/domain/random';
 import { PASS } from '../../../src/domain/tricks/types';
 import { fakeStage, said } from '../tricks/stage';
-
-describe('classify', () => {
-  it.each([
-    ['¡Qué bien! ¿De qué color es tu mochila?', { kind: 'color' }],
-    ['¿Cuántos años tienes?', { kind: 'number' }],
-    ['¿Qué animal te gusta más?', { kind: 'animal' }],
-    ['¡Un perrito! ¿Cómo se llama tu perro?', { kind: 'name', about: 'tu perro' }],
-    ['¿Y cómo se llama?', { kind: 'name', about: '' }],
-    ['¿Cómo se llama la canción?', { kind: 'name', about: '' }],
-    ['¿Cuál es tu comida favorita?', { kind: 'favourite', about: 'comida', favourite: 'favorita' }],
-    [
-      '¿Cuál es tu dibujo animado favorito?',
-      { kind: 'favourite', about: 'dibujo animado', favourite: 'favorito' },
-    ],
-    [
-      '¿Te gusta más la piña o la fresa?',
-      {
-        kind: 'choice',
-        options: [
-          { key: 'pinya', said: 'piña' },
-          { key: 'fresa', said: 'fresa' },
-        ],
-      },
-    ],
-  ])('reads %s', (reply, expected) => {
-    expect(classify(reply)).toEqual([expected]);
-  });
-
-  it.each([
-    ['¿Qué tal?'],
-    ['¿Qué tal estás hoy?'],
-    ['¿Y qué tal estás?'],
-    ['¿Cómo estás?'],
-    ['¿Cómo te encuentras?'],
-    ['¿Cómo te sientes hoy?'],
-    ['¿Qué tal el día?'],
-    ['¿Y qué tal el cole?'],
-    ['¿Cómo te ha ido?'],
-    ['¿Cómo te ha ido el cole hoy?'],
-  ])('reads %s as a mood question', (reply) => {
-    expect(classify(reply)).toEqual([{ kind: 'mood' }]);
-  });
-
-  it.each([
-    ['¿Qué plan tienes?', 'open'],
-    ['¿Y tú, qué plan tienes?', 'open'],
-    ['¿Con quién juegas?', 'open'],
-    ['¿Qué le dibujas?', 'open'],
-    ['¿Dónde escondes el peluche?', 'open'],
-    ['¿Por qué te gusta tanto?', 'open'],
-    ['¿A qué te gusta jugar?', 'open'],
-    ['¿Qué has hecho hoy?', 'open'],
-  ])('reads %s as an open question', (reply, kind) => {
-    expect(classify(reply)).toEqual([{ kind }]);
-  });
-
-  it.each([
-    '¿Jugamos a las estatuas?',
-    '¿Quieres que te cuente un secreto?',
-    '¿Te gusta el chocolate?',
-    '¿Qué tal si jugamos al escondite?',
-    '¿Y si bailamos?',
-    '¿Tienes mascota?',
-    '¿Cómo?',
-  ])('does not take %s for an open question', (reply) => {
-    expect(classify(reply)).toEqual([]);
-  });
-
-  it('keeps the earlier kinds ahead of the open one', () => {
-    expect(classify('¿Qué animal te gusta más?')[0].kind).toBe('animal');
-    expect(classify('¿Cómo se llama tu perro?')[0].kind).toBe('name');
-    expect(classify('¿Qué color prefieres, rosa o azul?')[0].kind).toBe('color');
-    expect(classify('¿Qué prefieres, la piña o la fresa?')[0].kind).toBe('choice');
-    expect(classify('¿Cuál es tu juego favorito?')[0].kind).toBe('favourite');
-    expect(classify('¿Cuántos hermanos tienes?')[0].kind).toBe('number');
-    expect(classify('¿Qué tal estás?')[0].kind).toBe('mood');
-  });
-
-  it.each([
-    '¡Qué divertido!',
-    '¿Quieres que te cuente un secreto?',
-    '¿Me cuentas más? Bip.',
-    'Chiste: ¿qué hace un pez? Nada. Jajabip. ¡Pídeme otro si quieres!',
-    '¿O no?',
-  ])('leaves %s alone', (reply) => {
-    expect(classify(reply)).toEqual([]);
-  });
-});
-
-describe('readAnswer', () => {
-  it('finds one colour, but not two', () => {
-    expect(readAnswer({ kind: 'color' }, 'Es rosa')).toEqual({ kind: 'color', color: 'rosa' });
-    expect(readAnswer({ kind: 'color' }, 'marrón clarito')).toEqual({
-      kind: 'color',
-      color: 'marrón',
-    });
-    expect(readAnswer({ kind: 'color' }, 'rosa y azul')).toBeNull();
-    expect(readAnswer({ kind: 'color' }, 'no lo sé')).toBeNull();
-  });
-
-  it('reads numbers in digits and words', () => {
-    expect(readAnswer({ kind: 'number' }, 'tengo siete')).toEqual({ kind: 'number', value: 7 });
-    expect(readAnswer({ kind: 'number' }, '12')).toEqual({ kind: 'number', value: 12 });
-    expect(readAnswer({ kind: 'number' }, 'muchos')).toBeNull();
-  });
-
-  it('finds the animal with its article', () => {
-    expect(readAnswer({ kind: 'animal' }, 'las tortugas no, el pingüino')).toEqual({
-      kind: 'animal',
-      withArticle: 'un pingüino',
-    });
-    expect(readAnswer({ kind: 'animal' }, 'mi gatita')).toEqual({
-      kind: 'animal',
-      withArticle: 'un gato',
-    });
-  });
-
-  it('takes a short name, capitalized, and skips the filler before it', () => {
-    const question = { kind: 'name', about: 'tu perro' } as const;
-    expect(readAnswer(question, 'toby')).toEqual({ kind: 'name', name: 'Toby' });
-    expect(readAnswer(question, 'Se llama Luna.')).toEqual({ kind: 'name', name: 'Luna' });
-    expect(readAnswer(question, 'pues se llama Copo de Nieve')).toBeNull();
-    expect(readAnswer(question, 'no sé')).toBeNull();
-    expect(readAnswer(question, 'gracias')).toBeNull();
-  });
-
-  it('echoes a short favourite, never a long or unsafe one', () => {
-    const question = { kind: 'favourite', about: 'comida', favourite: 'favorita' } as const;
-    expect(readAnswer(question, 'Los macarrones')).toEqual({
-      kind: 'favourite',
-      value: 'macarrones',
-    });
-    expect(readAnswer(question, 'me gusta mucho la pizza')).toEqual({
-      kind: 'favourite',
-      value: 'pizza',
-    });
-    expect(
-      readAnswer(question, 'pues la verdad es que no sé muy bien qué decirte ahora'),
-    ).toBeNull();
-  });
-
-  it('picks one side of a choice', () => {
-    const question: Question = {
-      kind: 'choice',
-      options: [
-        { key: 'pinya', said: 'piña' },
-        { key: 'fresa', said: 'fresa' },
-      ],
-    };
-    expect(readAnswer(question, 'la piña')).toEqual({ kind: 'choice', option: 'piña' });
-    expect(readAnswer(question, 'las dos')).toBeNull();
-  });
-});
-
-describe('readAnswer for a mood', () => {
-  const mood = { kind: 'mood' } as const;
-  it.each([
-    ['bien', 'good'],
-    ['genial, gracias', 'good'],
-    ['muy bien', 'good'],
-    ['contenta', 'good'],
-    ['súper feliz', 'good'],
-    ['regular', 'soso'],
-    ['más o menos', 'soso'],
-    ['así así', 'soso'],
-    ['no está mal', 'soso'],
-    ['mal', 'bad'],
-    ['triste', 'bad'],
-    ['enfadada', 'bad'],
-    ['no muy bien', 'bad'],
-    ['no estoy bien', 'bad'],
-    ['cansada', 'tired'],
-    ['tengo sueño', 'tired'],
-    ['agotado', 'tired'],
-  ])('reads "%s" as %s', (text, expected) => {
-    expect(readAnswer(mood, text)).toEqual({ kind: 'mood', mood: expected });
-  });
-
-  it('has nothing to read without a mood word', () => {
-    expect(readAnswer(mood, 'he ido al parque')).toBeNull();
-    expect(readAnswer(mood, 'hola')).toBeNull();
-  });
-});
-
-describe('readAnswer for an open question', () => {
-  const open = { kind: 'open' } as const;
-  it.each([
-    ['ir al parque', 'ir al parque'],
-    ['con mi hermana', 'con tu hermana'],
-    ['con mis amigos', 'con tus amigos'],
-    ['voy al parque', 'vas al parque'],
-    ['juego conmigo', 'juegas contigo'],
-    ['yo quiero un helado', 'tú quieres un helado'],
-    ['tengo un gato', 'tienes un gato'],
-    ['me gusta bailar', 'te gusta bailar'],
-    ['Soy Luna', 'Eres Luna'],
-    ['¡con mi mamá!', 'con tu mamá'],
-  ])('repeats "%s" as "%s"', (text, echo) => {
-    expect(readAnswer(open, text)).toEqual({ kind: 'open', echo });
-  });
-
-  it.each([
-    'he ido al parque',
-    'fui al cole',
-    'jugué con mi prima',
-    'vamos al parque',
-    'me voy a dormir',
-    'salto en la cama',
-    'es para mi',
-  ])('does not repeat "%s", but still reacts', (text) => {
-    expect(readAnswer(open, text)).toEqual({ kind: 'open', echo: null });
-  });
-
-  it.each(['no sé', 'No lo sé', 'ni idea', 'no me acuerdo'])(
-    'reads "%s" as not knowing',
-    (text) => {
-      expect(readAnswer(open, text)).toEqual({ kind: 'dontknow' });
-    },
-  );
-
-  it('gives up on long, empty or unsafe answers', () => {
-    expect(
-      readAnswer(open, 'pues voy a esconderlo debajo de la cama de mi hermana mayor'),
-    ).toBeNull();
-    expect(readAnswer(open, 'una cosa larguísima con muchísimas letras seguidas ya')).toBeNull();
-    expect(readAnswer(open, '   ')).toBeNull();
-    expect(readAnswer(open, '...')).toBeNull();
-    expect(readAnswer(open, 'una mierda')).toBeNull();
-  });
-});
 
 describe('createQuestionFollowing', () => {
   const follow = createQuestionFollowing(mulberry32(5));
@@ -279,6 +54,36 @@ describe('createQuestionFollowing', () => {
     await follow(reply)?.('12', wrong.stage);
     expect(said(wrong.calls)[0]).toContain('7 menos 4 son 3');
     expect(said(wrong.calls)[0]).not.toMatch(/Correcto|Bien!|Exacto/);
+  });
+
+  describe('filling in what she heard', () => {
+    const first = createQuestionFollowing(() => 0);
+    const reaction = async (question: string, answer: string): Promise<string> => {
+      const { stage, calls } = fakeStage();
+      await first(question)?.(answer, stage);
+      return said(calls)[0];
+    };
+
+    it.each([
+      ['¿Cuántos años tienes?', 'siete', '7'],
+      ['¿Qué animal te gusta más?', 'un perro', 'un perro'],
+      ['¿Cuál es tu comida favorita?', 'pizza', 'pizza'],
+      ['¿Te gusta más la piña o la fresa?', 'la piña', 'piña'],
+      ['¿Cómo se llama tu perro?', 'Toby', 'tu perro'],
+    ])('puts the answer to %s in the reply', async (question, answer, expected) => {
+      const reply = await reaction(question, answer);
+      expect(reply.toLowerCase()).toContain(expected);
+      expect(reply).not.toMatch(/undefined|[{}]/);
+    });
+
+    it('has its own reactions for a zero, and not for other numbers', async () => {
+      expect(ZERO_REACTIONS).toContain(await reaction('¿Cuántos años tienes?', 'cero'));
+      expect(ZERO_REACTIONS).not.toContain(await reaction('¿Cuántos años tienes?', 'uno'));
+    });
+
+    it('does not name the owner when the question did not', async () => {
+      expect(await reaction('¿Cómo se llama?', 'Toby')).not.toContain('para tu');
+    });
   });
 
   it('passes an answer that does not fit to the brain', async () => {

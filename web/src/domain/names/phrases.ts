@@ -1,5 +1,6 @@
 import { WELCOME } from '../phrases';
 
+// Stryker disable StringLiteral,ArrayDeclaration: data
 export const ASK_NAME = '¿Cómo te llamas? Así me acuerdo de ti.';
 export const WELCOME_AND_ASK = `${WELCOME} ${ASK_NAME}`;
 export const UNSAFE_NAME = '¡Ese nombre no me lo creo! ¿Cómo te llamas de verdad?';
@@ -21,6 +22,8 @@ export const GREETINGS = [
   '¡Hola otra vez, {x}! ¿Hablamos?',
   '¡Bip! ¡Hola, {x}! Te estaba esperando.',
 ];
+
+// Stryker restore StringLiteral,ArrayDeclaration
 
 export function fill(template: string, names: string): string {
   return template.replace('{x}', names);

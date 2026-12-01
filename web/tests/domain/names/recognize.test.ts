@@ -71,4 +71,63 @@ describe('recognize', () => {
       expect(recognize(text, known, 'none')).toEqual({ kind: 'whoAmI' });
     }
   });
+
+  it.each([
+    ['borrar todos los nombres', { kind: 'forgetAll' }],
+    ['olvida todos nombres', { kind: 'forgetAll' }],
+    ['borrar mi nombre', { kind: 'forgetMine' }],
+  ])('recognizes the forget phrasing %s', (text, intent) => {
+    expect(recognize(text, known, 'none')).toEqual(intent);
+  });
+
+  it.each(['hola', 'hey', 'buenas', 'pues', 'vale'])('skips the opener %s', (opener) => {
+    expect(recognize(`${opener} me llamo Irune`, EMPTY_BOOK, 'none')).toEqual(present('Irune'));
+  });
+
+  it('keeps hyphens and apostrophes inside a name', () => {
+    expect(recognize('me llamo ana-maría', EMPTY_BOOK, 'none')).toEqual(present('Ana-María'));
+    expect(recognize("me llamo d'artagnan", EMPTY_BOOK, 'none')).toEqual(present("D'Artagnan"));
+  });
+
+  it.each([
+    ['me llamo Ana Maria Luisa', null],
+    ['me llamo B', null],
+    ['me llamo Ana B', null],
+    ['me llamo Al', present('Al')],
+    ['me llamo Ana-que', null],
+    ['me llamo Ana Caca', { kind: 'unsafe' }],
+    ['me llamo ' + 'z'.repeat(20), present('Z' + 'z'.repeat(19))],
+    ['me llamo ' + 'z'.repeat(21), null],
+    ['ahora soy zurda', null],
+    ['me gusta Irune', null],
+    ['mi casa es Irune', null],
+  ])('reads %s', (text, intent) => {
+    expect(recognize(text, EMPTY_BOOK, 'none')).toEqual(intent);
+  });
+
+  const three = bookFrom(['Mérida', 'Irune', 'Lucía']);
+
+  it.each([
+    ['las dos', three, present('Mérida', 'Irune')],
+    ['dos', known, present('Mérida', 'Irune')],
+    ['somos dos', known, present('Mérida', 'Irune')],
+    ['hola somos las dos', known, null],
+    ['las dos amigas', known, null],
+    ['todas', three, present('Mérida', 'Irune', 'Lucía')],
+    ['somos todos', known, present('Mérida', 'Irune')],
+    ['todas las niñas', known, null],
+    ['quiero ver a todas', known, null],
+    ['todas', bookFrom(['Irune']), present('Todas')],
+    ['Mérida, Irune', known, present('Mérida', 'Irune')],
+    ['Mérida,Irune', known, present('Mérida', 'Irune')],
+    ['Mérida  e  Irune', known, present('Mérida', 'Irune')],
+    ['¡Mérida e Irune!', known, present('Mérida', 'Irune')],
+    ['somos Irune y Mérida', known, present('Irune', 'Mérida')],
+    ['soy Irune y Mérida', known, present('Irune', 'Mérida')],
+    ['ahora soy Irune y Mérida', known, present('Irune', 'Mérida')],
+    ['Mérida y Zzzz', known, null],
+    ['merida', known, present('Merida')],
+  ])('answers who is here: %s', (text, book, intent) => {
+    expect(recognize(text, book, 'who')).toEqual(intent);
+  });
 });

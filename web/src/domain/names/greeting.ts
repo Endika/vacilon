@@ -11,6 +11,7 @@ export function greet(book: NameBook, pick: Picker): Transition {
     const next = use(book, book.known);
     return { book: next, reply: fill(pick(), next.known[0]), awaiting: 'none' };
   }
+  // Stryker disable next-line StringLiteral: any conjunction other than 'and' picks the 'or' words
   const reply = fill(WHO_IS_HERE, joinNames(book.known, 'or'));
   return { book: { ...book, current: [] }, reply, awaiting: 'who' };
 }

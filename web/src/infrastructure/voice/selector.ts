@@ -67,7 +67,7 @@ export class VoiceSelector implements Voice {
       },
       onFail: () => {
         this.log(`The ${engine.name} voice failed.`);
-        if (engine !== this.fallback && this.active === engine) this.active = this.fallback;
+        if (this.active === engine) this.active = this.fallback;
         if (started || engine === this.fallback) return handlers.onEnd();
         this.fallback.speak(text, handlers);
       },

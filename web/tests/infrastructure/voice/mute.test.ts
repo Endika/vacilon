@@ -23,6 +23,16 @@ describe('mute preference', () => {
     expect(loadMuted(memoryStorage())).toBe(false);
   });
 
+  it('keeps the saved flag under the same key and values', () => {
+    const storage = memoryStorage();
+    saveMuted(storage, true);
+    expect(storage.getItem('chispa.muted')).toBe('1');
+    saveMuted(storage, false);
+    expect(storage.getItem('chispa.muted')).toBe('0');
+    storage.setItem('chispa.muted', '1');
+    expect(loadMuted(storage)).toBe(true);
+  });
+
   it('persists and reads back both values', () => {
     const storage = memoryStorage();
     saveMuted(storage, true);

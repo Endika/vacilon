@@ -63,4 +63,23 @@ describe('pickVoice', () => {
     const voices = [v('Microsoft Helena - Spanish (Spain)', 'es-ES'), v('Monica', 'es-ES')];
     expect(pickVoice(voices)?.name).toBe('Monica');
   });
+
+  it.each([
+    ['Microsoft Helena', 'es-ES'],
+    ['Samantha', 'en-US'],
+    ['Voz', ''],
+    ['Voz', 'esperanto'],
+    ['Voz', 'fr-es'],
+  ])('rejects %s (%s)', (name, lang) => {
+    expect(pickVoice([v(name, lang)])).toBeNull();
+  });
+
+  it('only rejects voices named Microsoft at the start', () => {
+    expect(pickVoice([v('Voz Microsoft ', 'es-ES')])?.name).toBe('Voz Microsoft ');
+  });
+
+  it('accepts a bare es code and ranks it like any other Spanish variant', () => {
+    expect(pickVoice([v('Genérica', 'es')])?.name).toBe('Genérica');
+    expect(pickVoice([v('Genérica', 'es'), v('Monica', 'es-ES')])?.name).toBe('Monica');
+  });
 });

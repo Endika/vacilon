@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { VoiceSelector } from '../../../src/infrastructure/voice/selector';
 import type { SpeakHandlers, Speaker } from '../../../src/application/ports';
 
@@ -6,7 +6,8 @@ class FakeSpeaker implements Speaker {
   spoken: string[] = [];
   cancels = 0;
   unlocks = 0;
-  failWith: 'before-start' | 'after-start' | null = null;
+  failWith: 'before-start' | 'after-start' | 'later' | null = null;
+  pending: SpeakHandlers | null = null;
   canSpeak = true;
 
   constructor(
@@ -24,6 +25,10 @@ class FakeSpeaker implements Speaker {
 
   speak(text: string, handlers: SpeakHandlers): void {
     this.spoken.push(text);
+    if (this.failWith === 'later') {
+      this.pending = handlers;
+      return;
+    }
     if (this.failWith === 'before-start') return handlers.onFail?.();
     handlers.onStart?.();
     if (this.failWith === 'after-start') return handlers.onFail?.();
@@ -42,14 +47,18 @@ function memoryStorage() {
 function setup() {
   const system = new FakeSpeaker('speechSynthesis');
   const logs: string[] = [];
+  const details: unknown[] = [];
   const storage = memoryStorage();
-  const voice = new VoiceSelector(system, storage, (message) => logs.push(message));
+  const voice = new VoiceSelector(system, storage, (message, detail) => {
+    logs.push(message);
+    details.push(detail);
+  });
   const events: string[] = [];
   const handlers: SpeakHandlers = {
     onStart: () => events.push('start'),
     onEnd: () => events.push('end'),
   };
-  return { system, voice, logs, storage, events, handlers };
+  return { system, voice, logs, details, storage, events, handlers };
 }
 
 describe('choosing the engine', () => {
@@ -83,10 +92,12 @@ describe('choosing the engine', () => {
   });
 
   it('stays with the system voice and logs when the neural one cannot load', async () => {
-    const { voice, system, handlers, logs } = setup();
-    const ok = await voice.prepare(() => Promise.reject(new Error('wasm: out of memory')));
+    const { voice, system, handlers, logs, details } = setup();
+    const error = new Error('wasm: out of memory');
+    const ok = await voice.prepare(() => Promise.reject(error));
     expect(ok).toBe(false);
-    expect(logs).toHaveLength(1);
+    expect(logs).toEqual(['The neural voice is not available, keeping the system voice.']);
+    expect(details).toEqual([error]);
     voice.speak('hola', handlers);
     expect(system.spoken).toEqual(['hola']);
   });
@@ -100,7 +111,7 @@ describe('choosing the engine', () => {
     expect(system.spoken).toEqual(['hola']);
     expect(events).toEqual(['start', 'end']);
     expect(voice.name).toBe('speechSynthesis');
-    expect(logs).toHaveLength(1);
+    expect(logs).toEqual(['The piper voice failed.']);
     voice.speak('otra', handlers);
     expect(neural.spoken).toEqual(['hola']);
     expect(system.spoken).toEqual(['hola', 'otra']);
@@ -115,6 +126,43 @@ describe('choosing the engine', () => {
     expect(system.spoken).toEqual([]);
     expect(events).toEqual(['start', 'end']);
     expect(voice.name).toBe('speechSynthesis');
+  });
+
+  it('works with handlers that have no onStart', () => {
+    const { voice, system } = setup();
+    const onEnd = vi.fn();
+    voice.speak('hola', { onEnd });
+    expect(system.spoken).toEqual(['hola']);
+    expect(onEnd).toHaveBeenCalledTimes(1);
+  });
+
+  it('warns on the console by default', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => undefined);
+    const system = new FakeSpeaker('speechSynthesis');
+    const error = new Error('boom');
+    await new VoiceSelector(system, null).prepare(() => Promise.reject(error));
+    expect(warn).toHaveBeenCalledWith(
+      'The neural voice is not available, keeping the system voice.',
+      error,
+    );
+    warn.mockRestore();
+  });
+
+  it('does not change the active voice when an old engine fails after a switch', async () => {
+    const { voice, system, handlers } = setup();
+    system.failWith = 'later';
+    voice.speak('uno', handlers);
+    const neural = new FakeSpeaker('piper', true);
+    await voice.prepare(() => Promise.resolve(neural));
+    system.pending?.onFail?.();
+    expect(voice.name).toBe('piper');
+
+    neural.failWith = 'later';
+    voice.speak('dos', handlers);
+    const second = new FakeSpeaker('piper2', true);
+    await voice.prepare(() => Promise.resolve(second));
+    neural.pending?.onFail?.();
+    expect(voice.name).toBe('piper2');
   });
 
   it('ends when even the system voice fails', () => {
@@ -137,6 +185,20 @@ describe('mute applies to both voices', () => {
     expect(system.cancels).toBe(1);
     voice.setMuted(false);
     expect(voice.canSpeak).toBe(true);
+  });
+
+  it('only cancels the system voice once when it is the only engine', () => {
+    const { voice, system } = setup();
+    voice.setMuted(false);
+    expect(system.cancels).toBe(0);
+    voice.setMuted(true);
+    expect(system.cancels).toBe(1);
+  });
+
+  it('only unlocks the system voice once when it is the only engine', () => {
+    const { voice, system } = setup();
+    voice.unlock();
+    expect(system.unlocks).toBe(1);
   });
 
   it('remembers the choice in storage', () => {

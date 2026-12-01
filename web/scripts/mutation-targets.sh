@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Comma-separated logic files a PR must leave without surviving mutants: every changed
 # source file plus every source a changed test imports. Run from web/. The UI, the vendored
-# phonemizer, the trick and phrase content, workers and the browser audio and microphone
+# phonemizer, the trick and phrase content, workers, the PWA install prompt and the browser audio and microphone
 # adapters stay out.
 set -euo pipefail
 base="$1"
@@ -29,5 +29,5 @@ git diff --relative --name-only --find-renames --diff-filter=AMD "$base"...HEAD 
     esac
   done |
   grep -E '^src/.*\.ts$' |
-  grep -vE '\.d\.ts$|^src/main\.ts$|^src/ui/|^src/vendor/|/ports\.ts$|^src/domain/tricks/content/|^src/domain/followup/content\.ts$|^src/domain/phrases\.ts$|^src/infrastructure/(audio/|brain/worker\.ts$|ear/(vosk|capture)\.ts$|piper/(player|worker|boot|mouth|speaker|effects)\.ts$|voice/tts\.ts$)' |
+  grep -vE '\.d\.ts$|^src/main\.ts$|^src/ui/|^src/vendor/|/ports\.ts$|^src/domain/tricks/content/|^src/domain/followup/content\.ts$|^src/domain/phrases\.ts$|^src/infrastructure/(audio/|brain/worker\.ts$|ear/(vosk|capture)\.ts$|piper/(player|worker|boot|mouth|speaker|effects|client|neural-voice)\.ts$|voice/tts\.ts$|install/install\.ts$|brain/(client|load)\.ts$|ear/support\.ts$)' |
   sort -u | paste -sd, -

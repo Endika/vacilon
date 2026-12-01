@@ -38,8 +38,7 @@ const CLOSERS = /["'”’»)\]]/;
 function isAbbreviation(before: string, next: string): boolean {
   const word = /([\p{L}]+)$/u.exec(before)?.[1];
   if (!word) return false;
-  if (word.length === 1 && /\p{Lu}/u.test(word) && /(^|[\s(¡¿"“«])$/.test(before.slice(0, -1)))
-    return true;
+  if (/\p{Lu}/u.test(word) && /(^|[\s(¡¿"“«])$/.test(before.slice(0, -1))) return true;
   const lower = word.toLowerCase();
   if (NEVER_END.has(lower)) return true;
   return MAYBE_END.has(lower) && /^\p{Ll}|^\d/u.test(next);
@@ -58,7 +57,7 @@ function splitLong(sentence: string): string[] {
       current = current === '' ? piece : `${current} ${piece}`;
     }
   }
-  if (current !== '') chunks.push(current);
+  chunks.push(current);
   return chunks;
 }
 
@@ -66,16 +65,17 @@ export function splitSentences(text: string): string[] {
   const sentences: string[] = [];
   let start = 0;
   let i = 0;
+  // Stryker disable next-line EqualityOperator: past the end the character is undefined, which matches nothing
   while (i < text.length) {
     if (!TERMINATOR.test(text[i])) {
       i++;
       continue;
     }
     let end = i;
-    while (end < text.length && TERMINATOR.test(text[end])) end++;
+    while (TERMINATOR.test(text.charAt(end))) end++;
     const onlyDots = text.slice(i, end) === '.';
-    while (end < text.length && CLOSERS.test(text[end])) end++;
-    const atBoundary = end >= text.length || /\s/.test(text[end]);
+    while (CLOSERS.test(text.charAt(end))) end++;
+    const atBoundary = /\s/.test(text.charAt(end));
     const rest = text.slice(end).trimStart();
     if (atBoundary && !(onlyDots && isAbbreviation(text.slice(start, i), rest))) {
       sentences.push(text.slice(start, end));

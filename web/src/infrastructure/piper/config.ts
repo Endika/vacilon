@@ -1,3 +1,4 @@
+// Stryker disable next-line StringLiteral: configuration read only by the neural voice adapter, which is out of mutation scope
 export const MODEL = 'es_MX-claude-high';
 export const LENGTH_SCALE = 1.3;
 export const PITCH_FACTOR = 1.3;

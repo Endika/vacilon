@@ -10,6 +10,7 @@ export class LocalNameStore implements NameStore {
 
   load(): string[] {
     try {
+      // Stryker disable next-line StringLiteral: an empty fallback throws in JSON.parse and the catch returns [] just the same
       const parsed: unknown = JSON.parse(readItem(this.storage, NAMES_KEY) ?? '[]');
       return Array.isArray(parsed) ? parsed.filter((n): n is string => typeof n === 'string') : [];
     } catch {

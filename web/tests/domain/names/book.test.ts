@@ -9,9 +9,14 @@ import {
 } from '../../../src/domain/names/book';
 import { greet } from '../../../src/domain/names/greeting';
 import { joinNames } from '../../../src/domain/names/join';
+import { fill, WELCOME_AND_ASK, WHO_IS_HERE } from '../../../src/domain/names/phrases';
 import { praise } from '../../../src/domain/names/praise';
 
 describe('NameBook', () => {
+  it('starts empty', () => {
+    expect(EMPTY_BOOK).toEqual({ known: [], current: [] });
+  });
+
   it('puts the name in use first', () => {
     const book = use(use(EMPTY_BOOK, ['Irune']), ['Mérida']);
     expect(book).toEqual({ known: ['Mérida', 'Irune'], current: ['Mérida'] });
@@ -31,6 +36,11 @@ describe('NameBook', () => {
     const touched = use(book, ['B2']);
     expect(touched.known[0]).toBe('B2');
     expect(use(touched, ['H8']).known).not.toContain('C3');
+  });
+
+  it('only keeps current the names that fit in the book', () => {
+    const names = ['A1', 'B2', 'C3', 'D4', 'E5', 'F6', 'G7'];
+    expect(use(EMPTY_BOOK, names).current).toEqual(names.slice(0, MAX_NAMES));
   });
 
   it('sanitizes stored names', () => {
@@ -53,7 +63,9 @@ describe('NameBook', () => {
 
 describe('joinNames', () => {
   it.each([
+    [[], 'and', ''],
     [['Irune'], 'and', 'Irune'],
+    [['Mérida', 'Pedro'], 'or', 'Mérida o Pedro'],
     [['Mérida', 'Irune'], 'and', 'Mérida e Irune'],
     [['Irune', 'Mérida'], 'and', 'Irune y Mérida'],
     [['Mérida', 'Hilario'], 'and', 'Mérida e Hilario'],
@@ -69,15 +81,27 @@ describe('joinNames', () => {
 describe('greet and praise', () => {
   const pick = () => '¡Hola, {x}!';
   it('asks for a name when none is known', () => {
-    expect(greet(EMPTY_BOOK, pick)).toMatchObject({ awaiting: 'name' });
+    expect(greet(EMPTY_BOOK, pick)).toEqual({
+      book: EMPTY_BOOK,
+      reply: WELCOME_AND_ASK,
+      awaiting: 'name',
+    });
   });
   it('greets one known name and makes it current', () => {
     const result = greet(bookFrom(['Irune']), pick);
-    expect(result.reply).toBe('¡Hola, Irune!');
-    expect(result.book.current).toEqual(['Irune']);
+    expect(result).toEqual({
+      book: { known: ['Irune'], current: ['Irune'] },
+      reply: '¡Hola, Irune!',
+      awaiting: 'none',
+    });
   });
   it('asks who is here with several', () => {
-    expect(greet(bookFrom(['Mérida', 'Irune']), pick)).toMatchObject({ awaiting: 'who' });
+    const book = use(bookFrom(['Mérida', 'Irune', 'Lucía']), ['Irune']);
+    expect(greet(book, pick)).toEqual({
+      book: { known: book.known, current: [] },
+      reply: fill(WHO_IS_HERE, 'Irune, Mérida o Lucía'),
+      awaiting: 'who',
+    });
   });
   it('praises with the names, or nothing without them', () => {
     expect(praise(['Irune'])).toBe('¡Has acertado, Irune!');

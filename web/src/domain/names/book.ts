@@ -37,6 +37,7 @@ export function isKnown(book: NameBook, name: string): boolean {
 export function use(book: NameBook, names: readonly string[]): NameBook {
   const current = unique(names.map((name) => findKnown(book, name) ?? name));
   const known = unique([...current, ...book.known]).slice(0, MAX_NAMES);
+  // Stryker disable next-line ArrayDeclaration: isKnown reads only the known list, so the placeholder current is never looked at
   return { known, current: current.filter((name) => isKnown({ known, current: [] }, name)) };
 }
 

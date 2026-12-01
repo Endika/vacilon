@@ -1,3 +1,4 @@
+// Stryker disable StringLiteral,ArrayDeclaration: data
 /** Words that answer a question but are never a name (normalized). */
 export const COMMON_WORDS: ReadonlySet<string> = new Set([
   'a',
@@ -89,3 +90,4 @@ export const JOKE_NAMES: ReadonlySet<string> = new Set([
   'cagar',
   'mear',
 ]);
+// Stryker restore StringLiteral,ArrayDeclaration

@@ -87,11 +87,11 @@ function choice(text: string, book: NameBook): NameIntent | null {
   if (book.known.length >= 2 && EVERYONE.test(normalized)) {
     return { kind: 'present', names: [...book.known] };
   }
-  const parts = text
-    .split(/\s*,\s*|\s+[eyEY]\s+/)
-    .map((part) => part.replace(/[¡!¿?.]/g, '').trim());
+  // Stryker disable next-line Regex: two of the mutants only move blanks that nameKey trims anyway
+  const parts = text.split(/\s*,\s*|\s+[eyEY]\s+/);
   if (parts.length < 2) return null;
   const names = parts.map((part) =>
+    // Stryker disable next-line Regex: dropping the anchor only matters for a known name that contains soy or somos
     findKnown(book, nameKey(part).replace(/^(ahora soy|somos|soy) /, '')),
   );
   return names.every((name) => name !== undefined)

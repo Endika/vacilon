@@ -84,8 +84,9 @@ export function parseCalculation(text: string): Calculation | null {
   const tokens = canonical(text).split(' ');
   // Stryker disable next-line EqualityOperator,ArithmeticOperator: an operator in the last position has no number after it, and past it there is no operator
   for (let i = 1; i < tokens.length - 1; i++) {
-    const operator = OPERATORS[tokens[i]];
-    if (!operator) continue;
+    const token = tokens[i]!;
+    if (!Object.hasOwn(OPERATORS, token)) continue;
+    const operator = OPERATORS[token]!;
     const left = numberEndingAt(tokens, i);
     const right = numberStartingAt(tokens, i + 1);
     if (left === null || right === null) continue;

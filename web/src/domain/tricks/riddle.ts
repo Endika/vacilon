@@ -36,7 +36,7 @@ export function createRiddle(rng: Rng, names: () => readonly string[] = () => []
 
   return {
     id: 'riddle',
-    triggers: [/\badivinanza\w*/],
+    triggers: [/\badivinanza/],
     async run(stage) {
       const riddle = nextRiddle();
       await stage.say(`${intro()} ${riddle.question}`);

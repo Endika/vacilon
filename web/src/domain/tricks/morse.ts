@@ -14,9 +14,10 @@ import {
 import { clip, encode, foldForMorse, morseSong, show, type MorseText } from './morse-code';
 import type { FollowUp, Stage, Trick } from './types';
 
+/** Both run on folded text, where words are separated by single spaces. */
 const LEAD_IN =
-  /^(?:(?:oye|chispa|porfa|por favor|hola)\s+)*(?:(?:como|que) se (?:dice|escribe)|(?:me )?(?:escribes?|escribeme|traduces?|traduceme|dices|dime|di|pon|ponme)|quiero saber como se (?:dice|escribe)|puedes (?:decir|escribir)(?:me)?)\s+/;
-const BEFORE_MORSE = /(.+?)\s+en (?:el )?(?:codigo )?morse\b/;
+  /^(?:(?:oye|chispa|porfa|por favor|hola) )*(?:(?:como|que) se (?:dice|escribe)|(?:me )?(?:escribes?|escribeme|traduces?|traduceme|dices|dime|di|pon|ponme)|quiero saber como se (?:dice|escribe)|puedes (?:decir|escribir)(?:me)?) /;
+const BEFORE_MORSE = /(.+?) en (?:el )?(?:codigo )?morse\b/;
 const TEACH =
   /\b(ensenyame|ensenyar|ensenyas|aprender|aprendemos|practicar|jugar|jugamos|juguemos|hablar)\b/;
 

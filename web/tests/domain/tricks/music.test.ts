@@ -27,7 +27,11 @@ describe('noteFrequency', () => {
   });
 
   it('rejects nonsense', () => {
-    expect(() => noteFrequency('H2')).toThrow();
+    for (const pitch of ['H2', 'xA4', 'A4x', 'A', 'A4 ']) {
+      expect(() => noteFrequency(pitch)).toThrow(`bad pitch: ${pitch}`);
+    }
+    expect(noteFrequency('A-1')).toBeCloseTo(13.75);
+    expect(noteFrequency('C10')).toBeCloseTo(16744.04, 1);
   });
 });
 

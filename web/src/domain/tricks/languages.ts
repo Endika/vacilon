@@ -29,7 +29,9 @@ function toForeignRequest(normalized: string): { asked: string; language: Langua
   const after = WORD_THEN_LANGUAGE.exec(normalized);
   const before = after ? null : LANGUAGE_THEN_WORD.exec(normalized);
   const asked = after?.[1] ?? before?.[2];
+  // Stryker disable next-line StringLiteral: languageIn finds no language in any text that is not one
   const language = languageIn(after?.[2] ?? before?.[1] ?? '');
+  // Stryker disable next-line LogicalOperator: a request matched by either pattern always has both asked and language
   return asked && language ? { asked, language } : null;
 }
 
@@ -59,6 +61,7 @@ export function createLanguages(rng: Rng): Trick {
   function meaning(normalized: string): string | null {
     const match = MEANING.exec(normalized) ?? BACK.exec(normalized);
     if (!match) return null;
+    // Stryker disable next-line StringLiteral: languageIn finds no language in any text that is not one
     const named = languageIn(match[2] ?? '');
     const order: Language[] = named ? [named] : ['en', 'eu'];
     for (const language of order) {

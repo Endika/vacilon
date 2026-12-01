@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { mulberry32 } from '../../../src/domain/random';
-import { FEMALE_NAMES, ITEMS, MALE_NAMES } from '../../../src/domain/tricks/content/problems';
+import {
+  FEMALE_NAMES,
+  HINTS,
+  ITEMS,
+  MALE_NAMES,
+} from '../../../src/domain/tricks/content/problems';
 import {
   RULES,
   answerOf,
@@ -71,6 +76,18 @@ describe('problem plans', () => {
     ).toBe('45 más 30 son 75, y 75 menos 12 son 63');
   });
 
+  it('takes the subtraction that leaves the minimum when it is the only amount left', () => {
+    const draws = [30 / 70 + 0.001, 0.5, 0.79, 0.5, 0];
+    const rng = () => draws.shift() ?? 0;
+    expect(planProblem(3, rng)).toEqual({
+      start: 60,
+      steps: [
+        { op: 'sub', amount: 49 },
+        { op: 'sub', amount: 10 },
+      ],
+    });
+  });
+
   it('raises the level with the streak', () => {
     expect([0, 1, 2, 3, 4, 9].map(levelFor)).toEqual([1, 1, 2, 2, 3, 3]);
   });
@@ -136,5 +153,63 @@ describe('generated problems', () => {
     expect(ratio).toBeLessThan(1.15);
     expect(joined).not.toMatch(/Mérida|Irune/);
     expect([...FEMALE_NAMES, ...MALE_NAMES]).not.toEqual(expect.arrayContaining(['Mérida']));
+  });
+});
+
+describe('who is in the problem', () => {
+  const draws = (...values: number[]) => {
+    const queue = [0, 0, 0, 0, 0, ...values];
+    const fallback = mulberry32(3);
+    return () => queue.shift() ?? fallback();
+  };
+  const FEMALE = [0.08, 0.4999, 0];
+  const MALE = [0.08, 0.5, 0];
+
+  it.each([
+    ['Chispa under the odds', [0.0799], [...FEMALE], ['Chispa', FEMALE_NAMES[0]]],
+    ['a girl just under 0.5', [...FEMALE], [...MALE], [FEMALE_NAMES[0], MALE_NAMES[0]]],
+    ['a boy from 0.5', [...MALE], [...FEMALE], [MALE_NAMES[0], FEMALE_NAMES[0]]],
+    [
+      'another name when the first repeats',
+      [0.0799],
+      [0.0799, ...FEMALE],
+      ['Chispa', FEMALE_NAMES[0]],
+    ],
+  ])('picks %s', (_, first, second, [who, other]) => {
+    const { text } = generateProblem(1, draws(...first, ...second, 0));
+    expect(text).toMatch(new RegExp(`^${who} tiene \\d+ \\S+\\. ${other} le regala `));
+  });
+});
+
+describe('problem wording', () => {
+  const KINDS: [RegExp, string[]][] = [
+    [/En el autobús|En la fiesta/, ['animal', 'person']],
+    [/En la tienda/, ['food', 'thing']],
+    [/se come/, ['food']],
+    [/se le rompen/, ['thing']],
+  ];
+
+  it('keeps scenes and phrases to the kinds they fit, in one sentence per step', () => {
+    const plurals = new Map(ITEMS.map((item) => [item.plural, item]));
+    for (const level of LEVELS) {
+      for (let seed = 0; seed < RUNS; seed++) {
+        const { text } = generateProblem(level, mulberry32(seed));
+        const asked = /¿Cuánt\S+ (\S+)/.exec(text);
+        const kind = plurals.get(asked?.[1] ?? '')?.kind ?? '';
+        for (const [pattern, kinds] of KINDS)
+          if (pattern.test(text)) expect(kinds, text).toContain(kind);
+        expect(text.split(/(?<=[.?]) /), text).toHaveLength(RULES[level].steps + 2);
+      }
+    }
+  });
+
+  it('gives the hint of the first operation and level, or the steps hint', () => {
+    for (const level of LEVELS) {
+      for (let seed = 0; seed < 200; seed++) {
+        const plan = planProblem(level, mulberry32(seed));
+        const hint = generateProblem(level, mulberry32(seed)).hint;
+        expect(hint).toBe(level === 3 ? HINTS.steps : HINTS[`${plan.steps[0].op}-${level}`]);
+      }
+    }
   });
 });

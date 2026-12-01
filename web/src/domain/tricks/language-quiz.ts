@@ -51,10 +51,9 @@ export function createLanguageQuiz(rng: Rng, names: () => readonly string[] = ()
   const answering = createAnswering(rng);
   const intro = randomNoRepeat(LANGUAGE_INTROS, rng);
   const again = randomNoRepeat(LANGUAGE_AGAIN, rng);
-  const next: Record<Language, () => Word> = {
-    en: shuffleBag(quizWords('en'), rng),
-    eu: shuffleBag(quizWords('eu'), rng),
-  };
+  const next = {} as Record<Language, () => Word>;
+  for (const language of ['en', 'eu'] as const)
+    next[language] = shuffleBag(quizWords(language), rng);
 
   function challengeFor(word: Word, language: Language, direction: Direction): Challenge {
     const toForeign = direction === 'toForeign';

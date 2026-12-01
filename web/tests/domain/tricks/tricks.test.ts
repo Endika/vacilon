@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { mulberry32 } from '../../../src/domain/random';
 import { normalizeForFilter } from '../../../src/domain/conversation/safety';
 import { JOKES } from '../../../src/domain/tricks/content/jokes';
-import { REVEAL, RIDDLES } from '../../../src/domain/tricks/content/riddles';
+import { REVEAL, RIDDLES, RIGHT, WRONG } from '../../../src/domain/tricks/content/riddles';
 import { createDance } from '../../../src/domain/tricks/dance';
 import { createJoke } from '../../../src/domain/tricks/joke';
 import { createTricks, matchTrick } from '../../../src/domain/tricks/registry';
@@ -163,13 +163,40 @@ describe('riddle', () => {
     }
   });
 
+  it('says a right answer with the names it knows, or alone', async () => {
+    const asked = RIDDLES[0];
+    for (const [names, check] of [
+      [[], (line: string) => expect(RIGHT).toContain(line)],
+      [['Ana'], (line: string) => expect(line).toMatch(/^¡Has acertado, Ana! /)],
+    ] as const) {
+      const riddle = createRiddle(mulberry32(2), () => names);
+      const first = fakeStage();
+      const followUp = await riddle.run(first.stage, '');
+      const question = said(first.calls)[0];
+      const current = RIDDLES.find((r) => question.endsWith(r.question)) ?? asked;
+      const { stage, calls } = fakeStage();
+      await followUp?.(current.answers[0], stage);
+      check(said(calls)[0]);
+    }
+  });
+
+  it('works without names', async () => {
+    const [riddle] = createTricks(mulberry32(2)).filter((t) => t.id === 'riddle');
+    const first = fakeStage();
+    const followUp = await riddle.run(first.stage, '');
+    const current = RIDDLES.find((r) => said(first.calls)[0].endsWith(r.question));
+    const { stage, calls } = fakeStage();
+    await followUp?.(current?.answers[0] ?? '', stage);
+    expect(RIGHT).toContain(said(calls)[0]);
+  });
+
   it('accepts accented answers after normalization', () => {
     expect(normalizeForFilter('¡La PERA!')).toBe('la pera');
   });
 
   it('reveals the solution on a wrong answer', async () => {
     const { said: line, asked } = await reply('un zapato volador');
-    expect(line).toContain(asked.solution);
+    expect(WRONG.map((w) => w.replace('{x}', asked.solution))).toContain(line);
   });
 
   it('reveals the solution when giving up', async () => {

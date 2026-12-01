@@ -71,6 +71,7 @@ describe('morse text', () => {
     ]);
     expect(encode('a   b')).toEqual([['.-'], ['-...']]);
     expect(encode('')).toEqual([]);
+    expect(encode('a ü b')).toEqual([['.-'], ['-...']]);
   });
 
   it('shows dots and dashes with a slash between words', () => {
@@ -83,6 +84,8 @@ describe('morse text', () => {
     expect(long).toEqual({ text: 'abcdefghijkl', cut: true });
     expect(long.text).toHaveLength(MAX_CHARS);
     expect(clip('hola mundo adios').text).toBe('hola mundo a');
+    expect(clip('abcdefghijk lmn')).toEqual({ text: 'abcdefghijk', cut: true });
+    expect(clip('a'.repeat(MAX_CHARS))).toEqual({ text: 'a'.repeat(MAX_CHARS), cut: false });
   });
 });
 
@@ -109,6 +112,7 @@ describe('morse song', () => {
     const song = morseSong(encode('hola'));
     const pitches = new Set(song.lines[0].notes.map(([pitch]) => pitch).filter(Boolean));
     expect(pitches.size).toBe(1);
+    expect(song.title).toBe('Morse');
     expect(song.lines).toHaveLength(1);
     expect(song.lines[0].text).toBe('···· ––– ·–·· ·–');
   });

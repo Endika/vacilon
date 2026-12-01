@@ -17,6 +17,7 @@ const VOCABULARY = new RegExp(
 /** Whether the text names any colour she knows, mixed or not. */
 export const mentionsColor = (normalized: string): boolean => VOCABULARY.test(normalized);
 
+// Stryker disable next-line StringLiteral: no two pairs of colour ids concatenate to the same text
 const keyOf = (a: ColorId, b: ColorId): string => [a, b].sort().join('+');
 
 const MIX_BY_PAIR = new Map(MIXES.map((m) => [keyOf(m.a, m.b), m]));

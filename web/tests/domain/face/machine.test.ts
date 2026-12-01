@@ -405,6 +405,17 @@ describe('exact timings', () => {
     return { machine, said, queue, view, at, setRest: (value: number) => (rest = value) };
   }
 
+  it('opens the mouth when tickled and ignores audio levels while asleep', () => {
+    const { machine, at, view } = rig();
+    machine.touch(true);
+    expect(view(0).mouth).toBe('open');
+    at(SLEEP_AFTER_MS);
+    machine.startSpeaking();
+    machine.setMouthLevel(0.9);
+    at(SLEEP_AFTER_MS + 1);
+    expect(view(SLEEP_AFTER_MS + 1)).toMatchObject({ mode: 'asleep', mouth: 'smile' });
+  });
+
   it('has a fixed sleeping view', () => {
     expect(SLEEPING_VIEW).toEqual({
       mode: 'asleep',

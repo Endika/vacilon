@@ -180,6 +180,16 @@ describe('riddle', () => {
     }
   });
 
+  it('says a right answer alone when no names are given', async () => {
+    const riddle = createRiddle(mulberry32(2));
+    const first = fakeStage();
+    const followUp = await riddle.run(first.stage, '');
+    const current = RIDDLES.find((r) => said(first.calls)[0].endsWith(r.question));
+    const { stage, calls } = fakeStage();
+    await followUp?.(current?.answers[0] ?? '', stage);
+    expect(RIGHT).toContain(said(calls)[0]);
+  });
+
   it('works without names', async () => {
     const [riddle] = createTricks(mulberry32(2)).filter((t) => t.id === 'riddle');
     const first = fakeStage();

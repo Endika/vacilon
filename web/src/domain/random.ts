@@ -17,7 +17,7 @@ export function randomNoRepeat(list: readonly string[], rng: Rng): Picker {
   let last = -1;
   return () => {
     let index = Math.floor(rng() * list.length);
-    // Stryker disable next-line EqualityOperator: with one item the shifted index wraps back to the same one
+    // Stryker disable next-line EqualityOperator,ConditionalExpression: with one item the shifted index wraps back to the same one
     if (list.length > 1 && index === last) index = (index + 1) % list.length;
     last = index;
     return list[index];

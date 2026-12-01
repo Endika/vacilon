@@ -6,6 +6,11 @@ import {
   parseCalculation,
   type Calculation,
 } from '../../../src/domain/tricks/calculation';
+import {
+  CALC_BY_ZERO,
+  CALC_NEGATIVE,
+  CALC_TOO_BIG,
+} from '../../../src/domain/tricks/content/calculator';
 import { createCalculator } from '../../../src/domain/tricks/calculator';
 import { createTricks, matchTrick } from '../../../src/domain/tricks/registry';
 import { fakeStage, said } from './stage';
@@ -138,6 +143,18 @@ describe('calculator trick', () => {
     const { stage, calls } = fakeStage();
     await createCalculator(mulberry32(3)).run(stage, '7 entre 2');
     expect(said(calls)[0]).toMatch(/toca a 3.*sobran 1/);
+  });
+
+  it('answers negatives, division by zero and huge results, and ignores other text', async () => {
+    const lines = async (text: string) => {
+      const { stage, calls } = fakeStage();
+      await createCalculator(mulberry32(3)).run(stage, text);
+      return said(calls);
+    };
+    expect(CALC_NEGATIVE).toContain((await lines('3 menos 5'))[0]);
+    expect(CALC_BY_ZERO).toContain((await lines('3 entre 0'))[0]);
+    expect(CALC_TOO_BIG).toContain((await lines('100000 por 100000'))[0]);
+    expect(await lines('hola')).toEqual([]);
   });
 
   it('never states a wrong result', async () => {

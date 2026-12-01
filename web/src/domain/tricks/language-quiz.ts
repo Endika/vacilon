@@ -82,6 +82,7 @@ export function createLanguageQuiz(rng: Rng, names: () => readonly string[] = ()
     async (stage: Stage): Promise<FollowUp | null> => {
       const language = choice ?? (rng() < 0.5 ? 'en' : 'eu');
       const word = next[language]();
+      // Stryker disable next-line StringLiteral: any direction other than 'toForeign' is read as 'toSpanish'
       const direction: Direction = rng() < 0.5 ? 'toForeign' : 'toSpanish';
       const lang = LANGUAGE_NAMES[language];
       const question =

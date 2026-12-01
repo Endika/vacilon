@@ -25,6 +25,12 @@ describe('recognize', () => {
     expect(recognize('soy merida', known, 'none')).toEqual(present('Merida'));
   });
 
+  it('reads soy for a known name of several words', () => {
+    expect(recognize('soy ana maria', bookFrom(['Ana María']), 'none')).toEqual(
+      present('Ana Maria'),
+    );
+  });
+
   it('reads a bare name only when awaiting, and only if it looks like one', () => {
     expect(recognize('Irune', EMPTY_BOOK, 'none')).toBeNull();
     expect(recognize('Irune', EMPTY_BOOK, 'name')).toEqual(present('Irune'));

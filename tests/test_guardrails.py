@@ -7,7 +7,7 @@ import pytest
 from vacilon.domain.guardrails import fixed_reply, match_intent
 from vacilon.infrastructure.data_files import load_guardrails
 
-FIXTURE = Path(__file__).resolve().parents[1] / "web" / "test" / "fixtures" / "guardrails.json"
+FIXTURE = Path(__file__).resolve().parents[1] / "web" / "tests" / "fixtures" / "guardrails.json"
 INTENTS = load_guardrails()
 
 

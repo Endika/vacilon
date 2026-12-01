@@ -1,4 +1,4 @@
-"""Regenerate the cases of web/test/fixtures/memory.json with the Python Memory.
+"""Regenerate the cases of web/tests/fixtures/memory.json with the Python Memory.
 
 The corpus pairs and the queries stay as they are in the file; only the expected scores and
 candidates are recomputed.
@@ -10,7 +10,7 @@ from pathlib import Path
 from vacilon.domain.memory import Memory
 from vacilon.infrastructure.data_files import load_memory_config
 
-OUT = Path(__file__).resolve().parents[1] / "web" / "test" / "fixtures" / "memory.json"
+OUT = Path(__file__).resolve().parents[1] / "web" / "tests" / "fixtures" / "memory.json"
 MESSAGES = [
     "hoy llueve mucho",
     "Hoy llueve muchísimo",

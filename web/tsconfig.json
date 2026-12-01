@@ -13,5 +13,5 @@
     "isolatedModules": true,
     "noEmit": true
   },
-  "include": ["src", "test", "scripts", "*.ts", "*.js"]
+  "include": ["src", "tests", "scripts", "*.ts", "*.js"]
 }

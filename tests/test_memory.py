@@ -8,7 +8,7 @@ from vacilon.application.chat import ChatResponder
 from vacilon.domain.memory import Memory
 from vacilon.infrastructure.data_files import load_memory_config, write_memory
 
-FIXTURE = Path(__file__).resolve().parents[1] / "web" / "test" / "fixtures" / "memory.json"
+FIXTURE = Path(__file__).resolve().parents[1] / "web" / "tests" / "fixtures" / "memory.json"
 DATA = json.loads(FIXTURE.read_text(encoding="utf-8"))
 CONFIG = load_memory_config()
 MEMORY = Memory(DATA["pairs"], CONFIG)

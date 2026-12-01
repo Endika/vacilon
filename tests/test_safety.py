@@ -6,7 +6,7 @@ import pytest
 from vacilon.domain.safety import FALLBACK, ask_safely, is_safe, normalize_for_filter
 from vacilon.infrastructure.data_files import load_blocklist
 
-FIXTURE = Path(__file__).resolve().parents[1] / "web" / "test" / "fixtures" / "safety.json"
+FIXTURE = Path(__file__).resolve().parents[1] / "web" / "tests" / "fixtures" / "safety.json"
 BANNED = load_blocklist()
 
 

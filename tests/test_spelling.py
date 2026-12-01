@@ -58,7 +58,7 @@ def test_standard_vocabulary_drops_spellings_of_other_words_but_keeps_deliberate
     }
 
 
-FIXTURE = Path(__file__).resolve().parents[1] / "web" / "test" / "fixtures" / "spelling.json"
+FIXTURE = Path(__file__).resolve().parents[1] / "web" / "tests" / "fixtures" / "spelling.json"
 PARITY = json.loads(FIXTURE.read_text(encoding="utf-8"))
 
 

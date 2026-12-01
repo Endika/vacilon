@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { Memory, type Pair } from '../../../src/domain/brain/memory';
+import { Memory, features, type Pair } from '../../../src/domain/brain/memory';
 import { Chispa } from '../../../src/domain/brain/chispa';
 import { readFixture } from '../../load';
 
@@ -59,5 +59,43 @@ describe('Chispa with memory', () => {
     const v = new Chispa(null, null, { generator: () => 'modelo', memory, seed: 0 });
     expect(v.reply('me voy al parque')).toBe('¡Yo flotaría contigo por el parque!');
     expect(v.reply('he montado un lego enorme')).toBe('modelo');
+  });
+});
+
+describe('features', () => {
+  it('counts each word and its padded 4-grams', () => {
+    expect(features('sol')).toEqual(
+      new Map([
+        ['sol', 1],
+        ['_sol', 1],
+        ['sol_', 1],
+      ]),
+    );
+    expect(features('sol sol').get('sol')).toBe(2);
+    expect(features('sol sol').get('_sol')).toBe(2);
+  });
+
+  it('has nothing for a message without words', () => {
+    expect(features('¿?!')).toEqual(new Map());
+    expect(features('')).toEqual(new Map());
+  });
+});
+
+describe('scoring', () => {
+  const pairs: Pair[] = [
+    ['ab cd', 'r0'],
+    ['ab ef', 'r1'],
+    ['gh', 'r2'],
+  ];
+  const [rare, common] = [Math.log(3), Math.log(1.5)];
+
+  it('weighs a word by how rare it is in the corpus', () => {
+    const found = new Memory(pairs).lookup('ab zz');
+    expect(found.best).toBeCloseTo(common ** 2 / (common ** 2 + rare ** 2), 10);
+    expect(found.candidates).toEqual(['r0', 'r1']);
+  });
+
+  it('lists the near-tied replies in corpus order, whatever order they were found in', () => {
+    expect(new Memory(pairs).lookup('ef cd ab').candidates).toEqual(['r0', 'r1']);
   });
 });

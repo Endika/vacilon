@@ -50,6 +50,7 @@ export class Memory {
   private readonly postings = new Map<string, [number, number][]>();
   private readonly vocabulary: Set<string>;
 
+  // Stryker disable next-line ArrayDeclaration: a single stray pair has an idf of zero everywhere, so it never matches
   constructor(pairs: readonly Pair[] = []) {
     this.replies = pairs.map(([, reply]) => reply);
     this.vocabulary = standardVocabulary(
@@ -91,6 +92,7 @@ export class Memory {
     const scores = this.scores(message);
     if (scores.size === 0) return { best: 0, candidates: [] };
     const best = Math.max(...scores.values());
+    // Stryker disable next-line EqualityOperator: only differs for a score exactly TIE_MARGIN below the best
     const near = [...scores].filter(([, s]) => s >= best - TIE_MARGIN).map(([i]) => i);
     near.sort((a, b) => a - b);
     return { best, candidates: [...new Set(near.map((i) => this.replies[i]))] };
@@ -98,6 +100,7 @@ export class Memory {
 
   recall(message: string, recent: readonly string[], rng: Rng): string | null {
     const { best, candidates } = this.lookup(message);
+    // Stryker disable next-line EqualityOperator: only differs for a cosine of exactly the threshold
     if (best < THRESHOLD) return null;
     const fresh = candidates.filter((r) => !recent.includes(r));
     const pool = fresh.length ? fresh : candidates;

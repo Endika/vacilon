@@ -16,6 +16,7 @@ const MIN_SQUEEZED = 4;
 const squeezeLongRuns: Rewrite = (word) => word.replace(/(.)\1{2,}/g, '$1');
 
 const squeezeFinalVowels: Rewrite = (word) => {
+  // Stryker disable next-line Regex: dropping the `+` is equivalent, squeezeLongRuns has already collapsed runs of three or more
   const squeezed = word.replace(/([aeiou])\1+$/, '$1');
   return squeezed.length >= MIN_SQUEEZED ? squeezed : word;
 };

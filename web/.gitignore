@@ -1,0 +1,4 @@
+
+# Mutation testing scratch.
+.stryker-tmp/
+reports/

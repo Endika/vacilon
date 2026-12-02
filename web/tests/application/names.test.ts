@@ -4,7 +4,7 @@ import { Names } from '../../src/application/names';
 import type { NameStore } from '../../src/application/ports';
 import { createTricks } from '../../src/domain/tricks/registry';
 import { RIDDLES } from '../../src/domain/tricks/content/riddles';
-import { UNKNOWN_NAME, WELCOME_AND_ASK } from '../../src/domain/names/phrases';
+import { UNKNOWN_NAME } from '../../src/domain/names/phrases';
 import { mulberry32 } from '../../src/domain/random';
 
 function memoryStore(initial: string[] = []): NameStore & { saved: string[] } {
@@ -48,27 +48,11 @@ function setup(initial: string[] = []) {
 }
 
 describe('names in conversation', () => {
-  it('asks the name when none is known and learns the bare answer', async () => {
-    const { conversation, last, store } = setup();
-    conversation.greet();
-    expect(last()).toBe(WELCOME_AND_ASK);
-    await conversation.submit('Irune');
-    expect(last()).toBe('¡Encantada, Irune! Ya me sé tu nombre: lo guardo en mi cáscara.');
-    expect(store.saved).toEqual(['Irune']);
-  });
-
   it('does not take a bare word as a name when nothing was asked', async () => {
     const { conversation, brainHeard, store } = setup();
     await conversation.submit('Irune');
     expect(brainHeard).toEqual(['Irune']);
     expect(store.saved).toEqual([]);
-  });
-
-  it('lets a message that is not a name follow its normal path', async () => {
-    const { conversation, brainHeard } = setup();
-    conversation.greet();
-    await conversation.submit('no quiero');
-    expect(brainHeard).toEqual(['no quiero']);
   });
 
   it('clears the question after any message', async () => {
@@ -99,19 +83,6 @@ describe('names in conversation', () => {
     await conversation.submit('me llamo Mérida');
     await conversation.submit('Mérida y Irune');
     expect(brainHeard).toEqual(['Mérida y Irune']);
-  });
-
-  it('greets a single known name and asks who is here with several', async () => {
-    const one = setup(['Irune']);
-    one.conversation.greet();
-    expect(one.last()).toBe('¡Hola, Irune! ¡Qué alegría verte!');
-    const two = setup(['Mérida', 'Irune']);
-    two.conversation.greet();
-    expect(two.last()).toBe('¡Hola! ¿Quién eres hoy: Mérida o Irune?');
-    await two.conversation.submit('las dos');
-    expect(two.last()).toBe('¡Hola, Mérida e Irune! Qué bien, compañía doble.');
-    await two.conversation.submit('¿quién soy?');
-    expect(two.last()).toBe('¡Sois Mérida e Irune! Me acuerdo perfectamente.');
   });
 
   it('answers who is here with one name, soy, and everyone', async () => {

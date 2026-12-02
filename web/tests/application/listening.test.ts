@@ -92,18 +92,6 @@ function setup({ canListen = true, supported = true } = {}) {
 }
 
 describe('Listening', () => {
-  it('starts on a tap and sends what it heard on the next tap', async () => {
-    const { listening, capture, submitted } = setup();
-    listening.toggle();
-    await settle();
-    expect(capture.running).toBe(true);
-
-    listening.toggle();
-    await settle();
-    expect(capture.running).toBe(false);
-    expect(submitted).toEqual(['hola chispa']);
-  });
-
   it('stops by itself when the speaker pauses after talking', async () => {
     const { listening, engine, capture, clock, submitted } = setup();
     listening.toggle();

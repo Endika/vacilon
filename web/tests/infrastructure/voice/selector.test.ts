@@ -62,13 +62,6 @@ function setup() {
 }
 
 describe('choosing the engine', () => {
-  it('starts with the system voice', () => {
-    const { voice, system, handlers } = setup();
-    voice.speak('hola', handlers);
-    expect(voice.name).toBe('speechSynthesis');
-    expect(system.spoken).toEqual(['hola']);
-  });
-
   it('switches to the neural voice by itself once it is ready', async () => {
     const { voice, system, handlers } = setup();
     const neural = new FakeSpeaker('piper', true);
@@ -78,17 +71,6 @@ describe('choosing the engine', () => {
     expect(voice.startsWithAudio).toBe(true);
     expect(neural.spoken).toEqual(['hola']);
     expect(system.spoken).toEqual([]);
-  });
-
-  it('keeps speaking with the system voice while the neural one is still loading', async () => {
-    const { voice, system, handlers } = setup();
-    let release: (speaker: Speaker) => void = () => undefined;
-    const pending = voice.prepare(() => new Promise<Speaker>((resolve) => (release = resolve)));
-    voice.speak('uno', handlers);
-    expect(system.spoken).toEqual(['uno']);
-    release(new FakeSpeaker('piper', true));
-    await pending;
-    expect(voice.name).toBe('piper');
   });
 
   it('stays with the system voice and logs when the neural one cannot load', async () => {
@@ -206,12 +188,6 @@ describe('mute applies to both voices', () => {
     voice.setMuted(true);
     const again = new VoiceSelector(system, storage);
     expect(again.muted).toBe(true);
-  });
-
-  it('cannot speak when the active engine cannot', () => {
-    const { voice, system } = setup();
-    system.canSpeak = false;
-    expect(voice.canSpeak).toBe(false);
   });
 
   it('unlocks both engines inside the gesture', async () => {

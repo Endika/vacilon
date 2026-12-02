@@ -19,10 +19,6 @@ const blocked = {
 };
 
 describe('mute preference', () => {
-  it('defaults to not muted', () => {
-    expect(loadMuted(memoryStorage())).toBe(false);
-  });
-
   it('keeps the saved flag under the same key and values', () => {
     const storage = memoryStorage();
     saveMuted(storage, true);

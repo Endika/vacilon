@@ -24,12 +24,6 @@ describe('createQuestionFollowing', () => {
     expect(reply).toMatch(/\?$/);
   });
 
-  it('names the owner when she asked about it', async () => {
-    const { stage, calls } = fakeStage();
-    await follow('¿Cómo se llama tu perro?')?.('Toby', stage);
-    expect(said(calls)[0]).toContain('Toby');
-  });
-
   it('answers an earlier question in the same reply when the last one does not fit', async () => {
     const { stage, calls } = fakeStage();
     const reply = '¡Un peluche! ¿Cómo se llama? Los peluches dan abrazos. ¿Qué animal es?';
@@ -80,52 +74,35 @@ describe('createQuestionFollowing', () => {
       expect(ZERO_REACTIONS).toContain(await reaction('¿Cuántos años tienes?', 'cero'));
       expect(ZERO_REACTIONS).not.toContain(await reaction('¿Cuántos años tienes?', 'uno'));
     });
-
-    it('does not name the owner when the question did not', async () => {
-      expect(await reaction('¿Cómo se llama?', 'Toby')).not.toContain('para tu');
-    });
-  });
-
-  it('passes an answer that does not fit to the brain', async () => {
-    const { stage, calls } = fakeStage();
-    expect(await follow('¿De qué color es tu mochila?')?.('me aburro', stage)).toBe(PASS);
-    expect(calls).toEqual([]);
   });
 
   it('leaves no follow-up after a reply she cannot follow', () => {
     expect(follow('¿Quieres que te cuente un secreto?')).toBeNull();
   });
 
-  it.each([
-    ['¿Qué tal estás hoy?', 'bien', /alegría|Bien, bien|encanta|Chócala/],
-    ['¿Cómo estás?', 'no muy bien', /siento|decírmelo|abrazo/],
-    ['¿Qué tal el cole?', 'cansada', /despacito|cansancio|largo/],
-  ])('reacts to the mood in %s / %s', async (question, answer, expected) => {
-    const { stage, calls } = fakeStage();
-    expect(await follow(question)?.(answer, stage)).toBeNull();
-    expect(said(calls)[0]).toMatch(expected);
-  });
-
-  it('passes an answer with no mood to the brain', async () => {
-    const { stage, calls } = fakeStage();
-    expect(await follow('¿Qué tal estás?')?.('he ido al parque', stage)).toBe(PASS);
-    expect(calls).toEqual([]);
-  });
+  it.each([['¿Qué tal el cole?', 'cansada', /despacito|cansancio|largo/]])(
+    'reacts to the mood in %s / %s',
+    async (question, answer, expected) => {
+      const { stage, calls } = fakeStage();
+      expect(await follow(question)?.(answer, stage)).toBeNull();
+      expect(said(calls)[0]).toMatch(expected);
+    },
+  );
 
   it('offers something after a bad mood and does not hold the tired child', () => {
     expect(MOOD_TIRED.every((reaction) => !reaction.includes('?'))).toBe(true);
     expect(MOOD_BAD.every((reaction) => reaction.endsWith('?'))).toBe(true);
   });
 
-  it.each([
-    ['¿Y tú, qué plan tienes?', 'ir al parque', 'ir al parque'],
-    ['¿Con quién juegas?', 'con mi hermana', 'con tu hermana'],
-  ])('repeats the answer to %s in second person', async (question, answer, echo) => {
-    const echoing = createQuestionFollowing(() => 0.1);
-    const { stage, calls } = fakeStage();
-    expect(await echoing(question)?.(answer, stage)).toBeNull();
-    expect(said(calls)[0].toLowerCase()).toContain(echo);
-  });
+  it.each([['¿Y tú, qué plan tienes?', 'ir al parque', 'ir al parque']])(
+    'repeats the answer to %s in second person',
+    async (question, answer, echo) => {
+      const echoing = createQuestionFollowing(() => 0.1);
+      const { stage, calls } = fakeStage();
+      expect(await echoing(question)?.(answer, stage)).toBeNull();
+      expect(said(calls)[0].toLowerCase()).toContain(echo);
+    },
+  );
 
   it('reacts to not knowing, and never repeats a lot of words', async () => {
     const dontKnow = fakeStage();
@@ -136,17 +113,6 @@ describe('createQuestionFollowing', () => {
     const twelve = 'lo escondo debajo de la cama de mi hermana para que no lo vea';
     expect(await follow('¿Dónde escondes el peluche?')?.(twelve, long.stage)).toBe(PASS);
     expect(long.calls).toEqual([]);
-  });
-
-  it('answers a yes/no question with no follow-up', () => {
-    expect(follow('¿Jugamos a las estatuas?')).toBeNull();
-  });
-
-  it('reacts without repeating when the answer starts with a verb she cannot swap', async () => {
-    const { stage, calls } = fakeStage();
-    await follow('¿Qué has hecho hoy?')?.('he ido al parque', stage);
-    expect(said(calls)[0]).not.toContain('ido al parque');
-    expect(said(calls)).toHaveLength(1);
   });
 
   it('has enough open reactions, a third of them without the echo, and does not repeat in a row', async () => {

@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.12](https://github.com/Endika/vacilon/compare/v0.1.11...v0.1.12) (2026-12-02)
+
+
+### Bug Fixes
+
+* **deps:** bump terser to 5.51.4 for CVE-2026-140012 ([7a50267](https://github.com/Endika/vacilon/commit/7a50267b8d19e766038157dd9de891d2e97936b6))
+
 ## [0.1.11](https://github.com/Endika/vacilon/compare/v0.1.10...v0.1.11) (2026-12-01)
 
 

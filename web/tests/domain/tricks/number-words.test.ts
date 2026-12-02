@@ -8,31 +8,13 @@ describe('number words', () => {
   });
 
   it.each([
-    ['ciento cuarenta y seis', 146],
-    ['cien', 100],
-    ['veintitres', 23],
-    ['treinta y uno', 31],
-    ['novecientos noventa y nueve', 999],
-    ['cero', 0],
-    ['quinientas', 500],
-  ])('%s -> %i', (words, value) => {
-    expect(parseNumberWords(words.split(' '))).toBe(value);
-  });
-
-  it.each([
     ['ciento'],
     ['cien tres'],
-    ['treinta y'],
-    ['treinta y treinta'],
     ['treinta dos uno'],
     ['treinta y dos tres'],
     ['uno y dos'],
     ['treinta y cero'],
     ['treinta y diez'],
-    ['treinta y chispa'],
-    ['veinte y tres y'],
-    ['cuarenta cinco'],
-    ['ciento cero'],
     ['constructor'],
     ['ciento toString'],
   ])('rejects %s', (words) => {

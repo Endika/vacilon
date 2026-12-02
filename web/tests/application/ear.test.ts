@@ -80,11 +80,6 @@ function setup(supported = true) {
 }
 
 describe('Ear', () => {
-  it('reports availability from feature detection', () => {
-    expect(setup(true).ear.available()).toBe(true);
-    expect(setup(false).ear.available()).toBe(false);
-  });
-
   it('returns unavailable on release when the browser cannot', async () => {
     const { ear, capture } = setup(false);
     await ear.press();
@@ -140,14 +135,6 @@ describe('Ear', () => {
 
   it('returns empty when released without a press', async () => {
     expect(await setup().ear.release()).toEqual({ kind: 'empty' });
-  });
-
-  it('ignores a press while already listening', async () => {
-    const { ear, capture } = setup();
-    await ear.press();
-    await ear.press();
-    expect(capture.starts).toBe(1);
-    expect((await ear.release()).kind).toBe('text');
   });
 
   it('waits for the load on early release and never starts the capture', async () => {

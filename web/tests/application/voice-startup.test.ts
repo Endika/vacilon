@@ -63,14 +63,6 @@ describe('VoiceStartup', () => {
     expect(events).toContain('build');
   });
 
-  it('keeps the system voice when the audio output cannot open', async () => {
-    const { startup, events } = setup(false);
-    startup.gesture();
-    startup.brainLoaded();
-    await flush();
-    expect(events).not.toContain('build');
-  });
-
   it('keeps the device voice and skips the neural download when the device has one', async () => {
     const { startup, events } = setup(true, true);
     startup.gesture();

@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.1.13](https://github.com/Endika/vacilon/compare/v0.1.12...v0.1.13) (2026-12-20)
+
+
+### Bug Fixes
+
+* keep tokenizers below 1.0, which dropped the trainers ([2875a94](https://github.com/Endika/vacilon/commit/2875a9436538bde4002dc85c4802ebcc0a71f8c8))
+
 ## [0.1.12](https://github.com/Endika/vacilon/compare/v0.1.11...v0.1.12) (2026-12-02)
 
 

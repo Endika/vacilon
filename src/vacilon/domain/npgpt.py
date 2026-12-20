@@ -31,7 +31,8 @@ class NPConfig:
 def layer_norm(x: Array, weight: Array, bias: Array) -> Array:
     mean = x.mean(axis=-1, keepdims=True)
     var = x.var(axis=-1, keepdims=True)
-    return ((x - mean) / np.sqrt(var + LN_EPS) * weight + bias).astype(np.float32)
+    std: Array = np.sqrt(var + LN_EPS)
+    return ((x - mean) / std * weight + bias).astype(np.float32)
 
 
 def gelu(x: Array) -> Array:

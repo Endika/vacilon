@@ -3,7 +3,7 @@ name = "vacilon"
 version = "0.1.12"
 description = "Spanish terminal chat that answers with banter, using a small own model"
 requires-python = ">=3.12"
-dependencies = ["numpy", "tokenizers"]
+dependencies = ["numpy", "tokenizers<1"]
 
 [project.scripts]
 vacilon = "vacilon.cli:main"

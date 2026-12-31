@@ -57,7 +57,7 @@ make          # list all commands
 The Vosk Spanish model is not in git. `npm run ear` (in `web/`) downloads it into
 `~/.cache/vacilon-oido` and packages it for the app; CI does the same on deploy.
 
-Enable the git hooks (commit hours and the quality gates) on a clone with `make hooks`.
+Enable the git hooks (the quality gates) on a clone with `make hooks`.
 
 ## Structure
 
@@ -68,7 +68,7 @@ src/vacilon/          Python package
   domain/             pure logic: safety phrases, memory, filter, sampling, metrics, corpus
   application/        use cases: chat, certification, data preparation, generation
   infrastructure/     torch, numpy, tokenizer, on-disk registry, export
-scripts/              thin CLIs (composition roots); scripts/git-hooks/ for git hooks
+scripts/              thin CLIs (composition roots)
 tests/                pytest suite, including the layer-boundary test
 data/corpus/          the hand-written corpus
 eval/                 the exam set used to certify a new model

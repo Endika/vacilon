@@ -95,7 +95,7 @@ def test_banned_by_ngram_blocks_the_token_that_would_repeat_a_trigram() -> None:
 
 
 def test_penalize_lowers_seen_tokens_and_bans_repeated_ngrams() -> None:
-    logits = np.array([2.0, -2.0, 2.0, 1.0, 0.0, 0.0, 0.0, 0.0])
+    logits = np.array([2.0, -2.0, 2.0, 1.0, 0.0, 0.0, 0.0, 0.0], dtype=np.float32)
     out = penalize(logits, [0, 1, 7, 0, 1], penalty=2.0, no_repeat_ngram=3)
     assert out[0] == 1.0
     assert out[1] == -4.0

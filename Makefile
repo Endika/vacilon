@@ -61,7 +61,6 @@ promote: ## Instala en la app una versión aprobada (VERSION=v2 [FORCE=1])
 rollback: ## Vuelve a la versión anterior de Chispa
 	$(PY)/python scripts/rollback.py
 
-hooks: ## Activa los hooks de git y el horario de commits (hace falta un repo git)
+hooks: ## Activa los hooks de git (hace falta un repo git)
 	@test -d .git || (echo "make hooks: no hay repo git aquí (haz git init primero)" >&2 && exit 1)
-	git config --local vacilon.commitHours true
 	npm --prefix web run prepare

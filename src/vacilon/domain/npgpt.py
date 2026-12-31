@@ -79,11 +79,13 @@ class NPGPT:
         scores = np.where(mask[None], -np.inf, scores)
         y = softmax(scores.astype(np.float32)) @ v
         merged: Array = y.transpose(1, 0, 2).reshape(t, c)
-        return (merged @ self.w[f"blocks.{i}.attn.proj.weight"].T).astype(np.float32)
+        out: Array = (merged @ self.w[f"blocks.{i}.attn.proj.weight"].T).astype(np.float32)
+        return out
 
     def _mlp(self, i: int, x: Array) -> Array:
         hidden = gelu(x @ self.w[f"blocks.{i}.mlp.fc.weight"].T)
-        return (hidden @ self.w[f"blocks.{i}.mlp.proj.weight"].T).astype(np.float32)
+        out: Array = (hidden @ self.w[f"blocks.{i}.mlp.proj.weight"].T).astype(np.float32)
+        return out
 
     def forward(self, ids: list[int], cache: KVCache | None = None) -> Array:
         """Logits for each given id. With a cache, ids are the tokens after the cached ones."""
@@ -98,6 +100,7 @@ class NPGPT:
             x = x + self._mlp(i, layer_norm(x, w[p + "ln2.weight"], w[p + "ln2.bias"]))
         if cache is not None:
             cache.length += len(ids)
-        return (layer_norm(x, w["ln_f.weight"], w["ln_f.bias"]) @ w["wte.weight"].T).astype(
-            np.float32
-        )
+        logits: Array = (
+            layer_norm(x, w["ln_f.weight"], w["ln_f.bias"]) @ w["wte.weight"].T
+        ).astype(np.float32)
+        return logits

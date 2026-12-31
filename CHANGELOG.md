@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.1.14](https://github.com/Endika/vacilon/compare/v0.1.13...v0.1.14) (2026-12-31)
+
+
+### Bug Fixes
+
+* **deps:** bump dev dependencies to clear security advisories ([f050cbc](https://github.com/Endika/vacilon/commit/f050cbc9444e3342eda0bda9c3c6813d8f21da86))
+* **types:** satisfy the stricter numpy 2.6 stubs ([1bf1493](https://github.com/Endika/vacilon/commit/1bf1493ae0de214016e8f9fb2c6536953b9b3404))
+
 ## [0.1.13](https://github.com/Endika/vacilon/compare/v0.1.12...v0.1.13) (2026-12-20)
 
 

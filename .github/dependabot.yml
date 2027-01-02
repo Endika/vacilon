@@ -67,3 +67,8 @@ updates:
           - patch
       py-minor-and-patch:
         update-types: [minor, patch]
+    ignore:
+      # tokenizers 1.x drops the trainers the tokenizer is built with.
+      - dependency-name: tokenizers
+        update-types:
+          - version-update:semver-major
